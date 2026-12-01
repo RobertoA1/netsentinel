@@ -79,7 +79,7 @@ cf = {r["model"]: r for r in D["cic_flow"]}; ch = {r["model"]: r for r in D["cic
 for ax, key, yl, ref in ((axs[0], "pr_auc", "PR-AUC", prev0), (axs[1], "roc_auc", "ROC-AUC", 0.5)):
     ax.bar(xs - 0.2, [cf[m][key] for m in mods], 0.38, color="#0072B2", label="solo flujo"); ax.bar(xs + 0.2, [ch[m][key] for m in mods], 0.38, color="#E69F00", label="flujo + host (causal)")
     ax.axhline(ref, color="black", lw=0.9, ls="--"); ax.set_xticks(xs); ax.set_xticklabels([names[m] for m in mods], fontsize=6.5); ax.set_ylabel(yl)
-    ax.set_xlim(-0.6, 5.3); ax.text(4.62, ref, "azar", ha="left", va="center", fontsize=6.2)
+    ax.set_xlim(-0.6, 5.3); ax.annotate("azar", xy=(4.62, ref), xytext=(0, 3), textcoords="offset points", ha="left", va="bottom", fontsize=6.2)
 axs[0].set_ylim(0, 0.1); axs[1].set_ylim(0, 1.0); axs[0].legend(fontsize=6.2, loc="upper right")
 fig.tight_layout(w_pad=1.0); fig.savefig(OUT + "fig6_cic.png", bbox_inches="tight", pad_inches=0.03); plt.close(fig)
 print("ok")

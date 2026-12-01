@@ -5,6 +5,8 @@ import textwrap, matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import FancyBboxPatch
+import texto as T
+T_ESP, T_PAR = T.MAPA["T"]["esp"], T.MAPA["T"]["par"]
 
 plt.rcParams.update({"font.family": "Liberation Serif", "font.size": 7, "figure.dpi": 300, "savefig.dpi": 300})
 OUT = "../figuras/"
@@ -35,7 +37,7 @@ flecha(cx, 98, cx, 94.4); flecha(cx, 83, cx, 80.4)
 # bloque de busqueda (iterativo)
 ax.add_patch(FancyBboxPatch((L, 40), WL, 40, boxstyle="round,pad=0.15,rounding_size=1.0", fc=GRIS, ec="black", lw=0.8, ls=(0, (4, 2))))
 ax.text(L + 2, 77.2, "3. Búsqueda con Optuna: intento t = 1, …, 10", fontsize=FS, fontweight="bold", va="center")
-caja(L + 5, 64.5, WL - 8, 8.2, "3a. Muestrear una combinación de hiperparámetros\n(espacio de la Tabla 2)", fc="white")
+caja(L + 5, 64.5, WL - 8, 8.2, f"3a. Muestrear una combinación de hiperparámetros\n(espacio de la Tabla {T_ESP})", fc="white")
 caja(L + 5, 52, WL - 8, 9.2, "3b. Para cada grupo g de los 4 (rotación):\nentrenar con los otros 3 y predecir g", fc="white")
 caja(L + 5, 42.6, WL - 8, 6.4, "3c. Valor del intento: PR-AUC media por escenario", fc="white")
 xm = L + 5 + (WL - 8) / 2
@@ -66,11 +68,11 @@ nota(84, 26, "Condiciones iniciales", [
     "Sin hiperparámetros previos; sin umbral previo",
     "Preprocesamiento aún sin ajustar"], AZUL)
 nota(50, 31, "Parametrización", [
-    "Espacios de búsqueda: Tabla 2",
+    f"Espacios de búsqueda: Tabla {T_ESP}",
     "10 intentos por modelo y escenario k",
     "Objetivo: maximizar la PR-AUC media por escenario",
     "Umbral: 199 cuantiles (1\u00a0% a 99\u00a0%)",
-    "Otros valores: Tabla 3"], VERDE)
+    f"Otros valores: Tabla {T_PAR}"], VERDE)
 nota(0.5, 46, "Condiciones de parada", [
     "Búsqueda: 10 intentos; sin tiempo límite; sin poda efectiva",
     "RL: tol = 0,0001 o 2 000 iteraciones",

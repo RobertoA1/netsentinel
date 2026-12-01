@@ -1,0 +1,223 @@
+### 1. Identificación del manuscrito
+
+* **Título:** *Validación entre escenarios para la detección de tráfico botnet en CTU-13: protocolo anidado, contexto del host y límites de generalización*.
+* **Área y subárea:** Ciberseguridad / Inteligencia Artificial aplicada a la detección de intrusiones y tráfico botnet mediante aprendizaje automático supervisado.
+* **Tipo de contribución:** Metodológica y empírica (protocolo de validación experimental sin fuga de información y evaluación de límites de generalización).
+* **Revista objetivo:** *Journal of Universal Computer Science* (J.UCS), inferido por el prefijo `DOI: 10.3897/jucs.<SubmissionNumber>` y la mención explícita a la plantilla de J.UCS en la sección de uso de IA.
+* **Problema de investigación:** La evaluación habitual de detectores de botnets mezcla flujos de una misma captura (o divide por bloques temporales intraescenario), lo que genera fuga de información y sobreestima la capacidad real de generalización hacia otras capturas, familias de botnet o redes.
+* **Objetivo general:** Proponer, documentar y ejecutar un protocolo de validación dejando un escenario completo fuera (*leave-one-scenario-out*, LOSO) con búsqueda anidada de hiperparámetros y fijación interna del umbral sobre CTU-13, midiendo además el efecto del contexto del host y los límites realistas de generalización.
+* **Preguntas de investigación / Hipótesis:** No se formulan preguntas de investigación (RQ) ni hipótesis explícitas numeradas; en su lugar, el manuscrito estructura el estudio en torno a cuatro contribuciones declaradas (C1–C4).
+* **Método de investigación:** Estudio experimental comparativo con validación cruzada externa LOSO (12 escenarios), validación interna agrupada por escenarios (4 grupos), búsqueda de hiperparámetros con Optuna (10 intentos), 5 semillas aleatorias, ensambles por voto suave, pruebas no paramétricas (Friedman, Wilcoxon exacto con corrección de Holm) e intervalos de confianza por *bootstrap*.
+* **Datasets y muestra:** 12 de los 13 escenarios de CTU-13 en formato `binetflow` (678 636 flujos etiquetados como Botnet o Normal; submuestreados a 29 239 flujos por experimento con tope de 2 500 por escenario), más tráfico *Background* completo en los escenarios 1, 2 y 3 (1,8 a 4,7 millones de flujos) y el subconjunto viernes por la mañana de CIC-IDS2017 (191 033 flujos; 1,03 % Bot).
+* **Principales resultados declarados:** PR-AUC media entre escenarios de 0,886 a 0,918 (frente a 0,383 de la referencia *Dummy*), sin diferencias significativas por pares tras la corrección de Holm; el ensamble RL+RF+HGB logra el mejor equilibrio al umbral interno (F1 = 0,810; MCC = 0,744; TFP = 0,100), mientras XGBoost ofrece el mejor compromiso costo-desempeño-explicabilidad (43 s frente a 240–267 s); el contexto del host no causal eleva la PR-AUC a 0,985; el tráfico *Background* genera 25–41 % de falsas alarmas y la transferencia a CIC-IDS2017 fracasa (PR-AUC de 0,019 a 0,080).
+* **Limitaciones reconocidas:** Búsqueda de Optuna degenerada en búsqueda aleatoria de 10 puntos, contexto del host no causal, ausencia de evaluación empírica de SHAP y puntaje de Brier, cobertura parcial de las pruebas de realismo (una semilla y tres escenarios para *Background*), y baja potencia estadística con $N = 12$ escenarios.
+* **Consistencia título-resumen-contenido:** Alta. El título, el resumen y las conclusiones son coherentes con lo demostrado y evitan exagerar la utilidad operativa.
+
+
+
+---
+
+### 2. Resumen ejecutivo
+
+El manuscrito presenta un protocolo de validación riguroso dejando un escenario completo fuera (*leave-one-scenario-out*) para la detección de botnets en CTU-13, evaluando cuatro clasificadores base, cuatro ensambles por voto suave, variables de contexto del host y dos pruebas de realismo (tráfico *Background* y transferencia externa a CIC-IDS2017). Su principal fortaleza es la honestidad metodológica y la madurez estadística: evita la fuga de información intraescenario, utiliza pruebas no paramétricas con corrección de Holm e intervalos por *bootstrap*, y documenta resultados negativos que delimitan con precisión el alcance del estudio.
+
+No obstante, se identifican deficiencias relevantes que moderan su impacto científico: (1) la búsqueda de hiperparámetros con Optuna degeneró en una búsqueda aleatoria de solo 10 puntos sin poda efectiva ni parada temprana; (2) la evaluación del contexto del host en CTU-13 emplea ventanas no causales (incluyen flujos futuros) y reutiliza hiperparámetros sin reajuste; (3) el enlace al repositorio de código y datos figura aún como marcador de posición por completar; y (4) las pruebas de realismo (*Background* y CIC-IDS2017) se limitan a una sola semilla y cobertura parcial. El nivel de riesgo científico es **bajo a moderado**, dado que los autores reconocen explícitamente casi todas estas limitaciones y no sobrevenden sus conclusiones. Se recomienda **Aceptar sujeto a correcciones menores (Minor revisions)**, condicionadas a habilitar el repositorio público, corregir aspectos formales y reforzar la discusión o evidencia en los puntos señalados.
+
+---
+
+### 3. Valoración general
+
+El artículo aporta un protocolo de evaluación limpio, reproducible en su diseño y honesto frente a un problema persistente en la literatura de detección de intrusiones: la sobreestimación de métricas causada por particiones que mezclan flujos de la misma captura. Su mayor fortaleza radica en el rigor del análisis estadístico entre escenarios y en la transparencia con la que expone tanto los límites de generalización (fallo en CIC-IDS2017 y alta tasa de falsas alarmas en tráfico *Background*) como las propias limitaciones de su implementación. Lo que más limita su contribución es que dos componentes clave —la optimización de hiperparámetros (reducida a 10 intentos aleatorios) y las variables de contexto del host (evaluadas solo en su versión no causal)— quedaron incompletos respecto a su potencial metodológico, junto con la ausencia temporal del enlace al repositorio para auditoría externa.
+
+---
+
+### 4. Evaluación de fondo
+
+#### Tabla de evaluación de criterios de fondo
+
+| Criterio | Nota (0–20) | Evidencia examinada | Deficiencia detectada | Justificación de la nota | Acción recomendada |
+| --- | --- | --- | --- | --- | --- |
+| **Novedad y originalidad** | 16 | Introducción, Trabajo relacionado, contribuciones C1–C4. | La contribución es principalmente metodológica y de diagnóstico (protocolo y límites), no algorítmica; no se incluye una tabla comparativa sistemática con estudios previos sobre CTU-13. | Propone una evaluación rigurosa y poco frecuente en CTU-13, integrando protocolo anidado, análisis de costos y pruebas de realismo, aunque los componentes individuales (LOSO, Optuna, Wilcoxon-Holm) son conocidos. | Añadir una tabla comparativa breve frente a trabajos cercanos en CTU-13 para explicitar las diferencias de protocolo y métricas. |
+| **Relevancia y contribución científica** | 17 | Introducción, Sección 4 y Discusión. | El alcance se restringe a un dataset de laboratorio de 2011 (CTU-13) y una prueba negativa en CIC-IDS2017. | Alta utilidad práctica y metodológica para la comunidad de ciberseguridad al demostrar empíricamente el sesgo intraescenario y los límites de transferencia. | Mantener el encuadre actual; destacar en la introducción el valor del protocolo como plantilla reutilizable para futuros benchmarks. |
+| **Estado del arte y marco teórico** | 16 | Sección 2 (Trabajo relacionado) y 32 referencias. | Síntesis concisa pero sin revisión sistemática de cuántos estudios en CTU-13 cometen fuga intraescenario; falta contrastar directamente protocolos de los trabajos citados. | Cubre trabajos seminales y literatura reciente pertinente (2021–2025) con trazabilidad sólida y sin afirmaciones infundadas. | Enriquecer la Sección 2 con una tabla de síntesis crítica que contraste método, partición y limitaciones de los trabajos más próximos. |
+| **Rigor metodológico** | 16 | Sección 3 (Datos, modelos, flujo, parametrización, condiciones iniciales y de parada). | Optuna con 10 intentos y `n_startup_trials = 10` equivale a búsqueda aleatoria; `MedianPruner` inactivo; contexto del host no causal en CTU-13; pruebas de realismo con 1 sola semilla. | El diseño LOSO anidado y la prevención de fuga de datos son ejemplares, pero la exploración de hiperparámetros es superficial y el contexto del host no es aplicable en línea. | Justificar mejor el impacto de los 10 intentos o añadir un experimento de sensibilidad (p. ej., 30 intentos en un subconjunto) y completar la evaluación causal en una versión futura o apéndice. |
+| **Reproducibilidad y disponibilidad de datos** | 16 | Sección 3.14, 3.15 y Declaraciones. | El enlace al repositorio está pendiente (`[URL del repositorio: por completar por los autores]`); no se guardaron probabilidades por flujo ni tiempos de ensambles/contexto. | Documentación excepcional de versiones, hardware, semillas, rangos y condiciones de parada, pero la reproducibilidad efectiva no puede verificarse sin la URL activa. | Publicar el repositorio (p. ej., GitHub/Zenodo con DOI) antes de la aceptación definitiva e incluir instrucciones de ejecución. |
+| **Análisis estadístico y solidez de resultados** | 17 | Sección 3.13 y Sección 4 (Tablas 7–15, Figuras 3–6). | Baja potencia con $N = 12$ escenarios; pruebas con ensambles son dependientes; no se midió calibración (Brier) ni latencia de inferencia. | Uso ejemplar de Friedman, Wilcoxon exacto, Holm, *bootstrap* por escenarios, reconstrucción verificada de matrices de confusión y presentación honesta de resultados nulos y negativos. | Aclarar brevemente en la Tabla 13 qué comparaciones son dependientes y mantener la cautela estadística actual. |
+| **Discusión, limitaciones y conclusiones** | 18 | Sección 5 (Discusión y Amenazas a la validez) y Sección 6. | La Sección 5.2 discute explicabilidad (SHAP) basada en capacidades del código sin resultados empíricos ejecutados en CTU-13. | Discusión sobria, autocrítica y perfectamente alineada con la evidencia; amenazas a la validez clasificadas rigurosamente (interna, constructo, externa, conclusión estadística). | Resumir ligeramente la Sección 5.2 o incluir un ejemplo empírico ilustrativo de SHAP sobre un escenario para XGBoost. |
+
+#### Tabla comparativa con trabajos relacionados (Novedad y originalidad)
+
+| Trabajo relacionado | Problema abordado | Método | Datos y contexto | Limitaciones identificadas | Diferencia respecto del manuscrito | Evidencia de novedad |
+| --- | --- | --- | --- | --- | --- | --- |
+| [García, 14] | Detección de botnets y benchmark inicial. | Comparación empírica de métodos con métrica de error propia. | CTU-13 (13 escenarios). | Protocolo y métrica propios; no evalúa transferencia externa ni ensambles modernos con validación anidada. | El manuscrito usa LOSO anidado, PR-AUC con referencia *Dummy* y pruebas estadísticas entre escenarios. | Verificable en el manuscrito. |
+| [Velasco-Mata, 21], [Velasco-Mata, 23] | Detección eficiente y en tiempo real de tráfico botnet. | Selección de variables, árboles de decisión y ventanas de 1 s. | CTU-13. | Protocolos y métricas distintos; no evalúan transferencia a CIC-IDS2017 ni tráfico *Background* completo. | El manuscrito prioriza el protocolo sin fuga, incertidumbre por escenario y pruebas de realismo. | Parcialmente verificable (no se comparan protocolos en detalle). |
+| [Hossain, 23] | Detección de botnets con alta precisión. | Selección híbrida de variables y ensambles de ML. | Flujos de red (botnets). | Enfoque centrado en maximizar desempeño predictivo sin auditoría de fuga entre escenarios. | El manuscrito demuestra que las diferencias entre modelos/ensambles no superan la corrección de Holm. | Parcialmente verificable (fuente externa no inspeccionada). |
+| [Cantone, 24], [Verkerken, 22] | Generalización entre conjuntos de datos en IDS. | Estudios *cross-dataset* y técnicas no supervisadas. | Múltiples datasets de IDS. | Enfoque general en IDS, no específico al protocolo LOSO anidado en CTU-13 con contexto de host. | Combina validación LOSO en CTU-13, contexto de host, *Background* y transferencia a CIC-IDS2017. | Verificable en el planteamiento; novedad externa parcialmente sin comprobar. |
+
+*Nota sobre evaluación especializada en IA:* El artículo no corresponde a una arquitectura agéntica ni a sistemas RAG/LLM; su núcleo es aprendizaje automático clásico sobre datos tabulares de red (RL, RF, HGB, XGB y ensambles). Por ello, los criterios de agentes y RAG no resultan aplicables y se evaluaron exclusivamente los criterios pertinentes de modelos de IA y evaluación experimental (modelos, versiones, líneas base, costo computacional, reproducibilidad y robustez ante desplazamiento de distribución).
+
+---
+
+### 5. Evaluación de forma
+
+| Criterio | Nota (0–20) | Evidencia examinada | Deficiencia detectada | Justificación de la nota | Acción recomendada |
+| --- | --- | --- | --- | --- | --- |
+| **Estructura y organización** | 17 | Secciones Introducción a Referencias y Declaraciones. | Los encabezados de sección en el texto carecen de numeración visible, aunque el cuerpo cita «Sección 3.10», «Sección 4.1», etc.; el manuscrito incluye nombres y afiliaciones (no anonimizado para doble ciego). | Organización lógica, fluida y acorde a un artículo científico de alto impacto, con declaraciones éticas y de uso de IA completas. | Restaurar la numeración explícita en todos los encabezados de sección y subsección; anonimizar si la revista exige revisión a doble ciego. |
+| **Redacción académica y claridad** | 18 | Todo el manuscrito. | Uso ocasional de párrafos densos en la Sección 3.8 y 4.3; marcador de posición en DOI y URL. | Redacción en español sobresaliente: precisa, sobria, sin expresiones promocionales y con excelente rigor terminológico. | Revisar la extensión de párrafos muy largos y reemplazar los marcadores de posición antes de la versión final. |
+| **Calidad de tablas y figuras** | 17 | Tablas 1–16 y Figuras 1–6. | En la Figura 6, la etiqueta «azar» se superpone ligeramente a la línea punteada; algunas tablas (p. ej., Tabla 10 y 12) son densas en abreviaturas. | Gráficos muy claros, informativos y coherentes con el texto; excelente uso de diagramas de flujo (Figuras 1 y 2) y pies explicativos. | Ajustar la posición de la etiqueta «azar» en la Figura 6 para evitar superposición con la línea punteada. |
+| **Consistencia y calidad de referencias** | 18 | 32 referencias en formato J.UCS y citas en el texto. | Dos referencias ([Holm, 79] y [Pedregosa, 11]) no incluyen DOI ni URL, a diferencia de las demás. | Correspondencia bidireccional perfecta (100 % de citas y referencias emparejadas); excelente equilibrio entre clásicos (1937–2016) y literatura reciente (2021–2025). | Añadir enlace o DOI a [Pedregosa, 11] y [Holm, 79] para uniformidad editorial. |
+
+---
+
+### 6. Auditoría bidireccional de referencias
+
+Se extrajeron y contrastaron todas las citas del texto y las 32 entradas de la sección de Referencias.
+
+#### Tabla 1. Citas sin referencia bibliográfica
+
+| N.º | Cita original | Ubicación | Problema | Acción correctiva |
+| --- | --- | --- | --- | --- |
+| — | *Ninguna detectada* | Todo el manuscrito | Todas las citas del cuerpo y declaratorias tienen correspondencia en la bibliografía. | Ninguna requerida. |
+
+#### Tabla 2. Referencias no citadas
+
+| N.º | Referencia bibliográfica | Ubicación en la bibliografía | Problema | Acción correctiva |
+| --- | --- | --- | --- | --- |
+| — | *Ninguna detectada* | Sección Referencias | Las 32 referencias bibliográficas aparecen citadas al menos una vez en el texto. | Ninguna requerida. |
+
+#### Tabla 3. Errores de correspondencia y uniformidad bibliográfica
+
+| N.º | Referencia | Ubicación | Problema | Acción correctiva |
+| --- | --- | --- | --- | --- |
+| 1 | `[Holm, 79]` | Referencias | Ausencia de DOI o URL (el resto de la lista incluye enlace). | Incorporar enlace estable (p. ej., JSTOR) si el estilo J.UCS lo recomienda. |
+| 2 | `[Pedregosa, 11]` | Referencias | Ausencia de URL oficial de JMLR (a diferencia de `[Cawley, 10]` y `[Demšar, 06]`). | Añadir la URL oficial de JMLR para mantener consistencia. |
+
+**Estado de verificación externa:** No se realizó verificación externa mediante navegación web de los DOI ni de la indexación individual de cada artículo; la auditoría se efectuó íntegramente sobre el contenido interno del manuscrito.
+
+---
+
+### 7. Tabla consolidada de puntuaciones
+
+| Dimensión | Criterio | Peso (%) | Nota (0–20) | Contribución ponderada | Observación principal | Prioridad de mejora |
+| --- | --- | --- | --- | --- | --- | --- |
+| Fondo | Novedad y originalidad | 15 % | 16 | 2,40 | Protocolo sólido; falta tabla comparativa directa con estudios previos. | Media |
+| Fondo | Relevancia y contribución científica | 10 % | 17 | 1,70 | Alta utilidad metodológica para la comunidad de ciberseguridad. | Baja |
+| Fondo | Estado del arte y marco teórico | 10 % | 16 | 1,60 | Cobertura pertinente y actualizada; síntesis mejorable con tabla crítica. | Media |
+| Fondo | Rigor metodológico | 15 % | 16 | 2,40 | Excelente control de fuga; Optuna reducido a 10 puntos aleatorios y host no causal. | Alta |
+| Fondo | Reproducibilidad y disponibilidad de datos | 10 % | 16 | 1,60 | Documentación excelente, pero falta la URL real del repositorio. | Inmediata |
+| Fondo | Análisis estadístico y solidez de resultados | 15 % | 17 | 2,55 | Estadística no paramétrica ejemplar; faltan calibración y latencia. | Media |
+| Fondo | Discusión, limitaciones y conclusiones | 10 % | 18 | 1,80 | Muy honesta y bien fundamentada; Sección 5.2 sin SHAP empírico. | Baja |
+| Forma | Estructura y organización | 4 % | 17 | 0,68 | Falta numeración visible en encabezados de sección. | Media |
+| Forma | Redacción académica y claridad | 4 % | 18 | 0,72 | Redacción sobria, clara y técnicamente precisa. | Baja |
+| Forma | Calidad de tablas y figuras | 3 % | 17 | 0,51 | Superposición menor de texto en la Figura 6. | Baja |
+| Forma | Consistencia y calidad de referencias | 4 % | 18 | 0,72 | 100 % de correspondencia bidireccional; 2 enlaces faltantes. | Baja |
+| **Total** |  | **100 %** | — | **16,68** | **Nivel: Muy bueno (15–17)** | — |
+
+* **Nota final vigesimal:** **16,68 / 20**
+* **Avance de cumplimiento porcentual:** **83,40 %**
+* **Nivel de cumplimiento:** **Muy bueno** (cumplimiento alto con observaciones limitadas).
+
+---
+
+### 8. Hallazgos críticos y mayores
+
+No se identificaron deficiencias de gravedad **Crítica** que invaliden la integridad científica o impidan sostener las conclusiones (gracias a que los autores delimitan explícitamente sus afirmaciones). Se registran dos hallazgos de gravedad **Mayor** y dos **Moderados** relevantes:
+
+* **FON-01 (Mayor | Prioridad: Alta | Criterio: Rigor metodológico)**
+* **Ubicación:** Sección 3.6 (Condiciones iniciales), Sección 3.7 (Condiciones de parada) y Tabla 3.
+* **Evidencia:** *«El muestreador TPE de Optuna 5.0.0 comienza con 10 puntos de arranque (n_startup_trials = 10) muestreados al azar; con 10 intentos en total, el modelo bayesiano nunca interviene y la búsqueda equivale a una búsqueda aleatoria de 10 puntos»*.
+
+
+* **Descripción e impacto:** En modelos con 6 a 8 hiperparámetros (HGB y XGB), 10 puntos aleatorios sin parada temprana ni poda efectiva exploran de forma muy superficial el espacio de búsqueda, lo que puede afectar el orden relativo de los modelos.
+* **Acción correctiva:** Si es viable computacionalmente, añadir un análisis de sensibilidad con 30 intentos (`n_startup_trials = 5`) en al menos una semilla o subconjunto de escenarios para verificar la estabilidad del ranking; de lo contrario, mantener la transparencia actual y evitar referirse al procedimiento como «optimización bayesiana» en cualquier resumen. *(Requiere experimento complementario opcional).*
+
+
+* **FON-02 (Mayor | Prioridad: Alta | Criterio: Rigor metodológico)**
+* **Ubicación:** Sección 3.10 (Variables de contexto del host) y Sección 4.4 (Tablas 11 y 12).
+* **Evidencia:** *«La versión evaluada con CTU-13 usa ventanas fijas que contienen flujos posteriores al evaluado, por lo que no es causal... También se implementó una versión causal... su evaluación completa en CTU-13 no llegó a terminarse y no se informa»*.
+
+
+* **Descripción e impacto:** El principal salto de desempeño del artículo (PR-AUC de 0,918 a 0,985) depende de información futura y de hiperparámetros no reajustados, lo que limita su validez práctica para detección en línea.
+* **Acción correctiva:** Si el código causal ya está implementado y verificado (según la Sección 3.10), ejecutar al menos una corrida representativa (p. ej., 1–3 semillas) sobre CTU-13 para contrastar directamente el costo de la causalidad; si no es posible, reforzar en el Resumen que 0,985 corresponde a una cota superior *offline*. *(Requiere experimento complementario opcional o ajuste de redacción).*
+
+
+* **FON-03 (Moderada | Prioridad: Inmediata | Criterio: Reproducibilidad)**
+* **Ubicación:** Sección Declaraciones (Disponibilidad de datos y código).
+* **Evidencia:** *«están disponibles en [URL del repositorio: por completar por los autores]»*.
+
+
+* **Descripción e impacto:** Impide verificar los scripts, los archivos JSON crudos y el módulo `explain.py`.
+* **Acción correctiva:** Completar la URL pública del repositorio (idealmente archivado en Zenodo con DOI) antes de la publicación. *(Subsanable sin nuevos experimentos).*
+
+
+* **FOR-01 (Menor | Prioridad: Media | Criterio: Estructura y organización)**
+* **Ubicación:** Encabezados de sección en todo el manuscrito.
+* **Evidencia:** El texto referencia «Sección 3.10», «Sección 4.1», «Sección 5.3», pero los títulos visibles carecen de numeración explícita.
+
+
+* **Descripción e impacto:** Dificulta la navegación rápida del lector y del revisor.
+* **Acción correctiva:** Activar o restaurar la numeración jerárquica (1., 2., 3.1., etc.) en la plantilla del documento. *(Subsanable por edición).*
+
+
+
+---
+
+### 9. Plan detallado de correcciones
+
+#### Correcciones de fondo
+
+1. **Habilitar el repositorio público (FON-03 — Inmediata):** Subir scripts, JSON crudos y guía de reproducción a un repositorio público y reemplazar el marcador de posición en *Declaraciones*.
+
+
+2. **Aclarar o reforzar la búsqueda de hiperparámetros (FON-01 — Alta):** Mantener la honestidad de que se usó búsqueda aleatoria de 10 puntos; opcionalmente, incluir un apéndice con 30 intentos en una semilla para acotar la sensibilidad de XGB y HGB.
+3. **Contraste con el estado del arte (Media):** Incorporar en la Sección 2 una tabla comparativa con 4–6 estudios clave sobre CTU-13 indicando tipo de partición, uso de *Background* y métricas.
+4. **Explicabilidad empírica (Baja):** En la Sección 5.2, ejecutar `explain.py` sobre un escenario representativo para XGBoost (p. ej., escenario 1 o 12) o acortar la sección para que no ocupe tanto espacio sin resultados empíricos.
+
+#### Correcciones de forma
+
+1. **Numeración de secciones (FOR-01 — Media):** Restaurar la numeración en todos los encabezados para que coincidan con las referencias cruzadas del texto.
+
+
+2. **Ajuste visual de la Figura 6 (Baja):** Desplazar ligeramente hacia arriba la etiqueta «azar» en ambos paneles de la Figura 6 para que no se superponga a la línea horizontal punteada.
+
+
+3. **Uniformidad bibliográfica (Baja):** Añadir enlaces/DOI a `[Holm, 79]` y `[Pedregosa, 11]` y completar el DOI del artículo cuando la revista asigne el número de envío.
+
+
+4. **Anonimización (Inmediata, si aplica):** Si la revista realiza revisión por pares a doble ciego, retirar nombres, correos, ORCID y menciones identificables en la versión de revisión.
+
+---
+
+### 10. Evaluación de reproducibilidad
+
+* **Clasificación:** **Moderada** (con potencial inmediato para pasar a **Alta** una vez publicado el enlace del repositorio).
+* **Justificación:** El manuscrito documenta con un nivel sobresaliente las versiones exactas de Python y librerías, el hardware (CPU, RAM, Docker Compose), las semillas (11–55), los rangos de hiperparámetros, el preprocesamiento por pliegue, las condiciones de parada e incluso un problema práctico de sobresuscripción de hilos OpenMP. Sin embargo, la reproducibilidad efectiva no puede calificarse aún como *Alta* porque el enlace al repositorio figura como pendiente de completar y no se inspeccionaron externamente los scripts ni los JSON crudos.
+
+
+
+---
+
+### 11. Decisión editorial recomendada
+
+**Minor revisions — Aceptar sujeto a correcciones menores.**
+
+* **Justificación:** El manuscrito presenta una contribución metodológica y empírica sólida, relevante y extraordinariamente transparente para la comunidad de ciberseguridad y aprendizaje automático. Sus análisis estadísticos son rigurosos, sus conclusiones están estrictamente respaldadas por la evidencia y sus limitaciones están declaradas sin ambigüedades. Las deficiencias obligatorias para publicación (habilitar el repositorio público, restaurar la numeración de secciones, ajustar la Figura 6 y uniformar dos referencias) son subsanables mediante edición sin alterar la validez central del trabajo. Las mejoras experimentales sugeridas (sensibilidad con 30 intentos y evaluación causal del contexto del host) fortalecerían aún más el artículo, pero los autores ya las delimitan honestamente como alcance y trabajo futuro.
+
+
+* *Nota:* Esta decisión constituye una recomendación del revisor; la decisión editorial definitiva corresponde al editor de la revista.
+
+---
+
+### 12. Conclusión final
+
+El manuscrito tiene un alto potencial científico como referencia metodológica sobre cómo evaluar detectores de tráfico botnet sin incurrir en fuga de información y cómo reportar límites de generalización con rigor estadístico. Para alcanzar su versión definitiva publicable en una revista de alto impacto, basta con garantizar la disponibilidad efectiva del repositorio de código y datos, pulir los detalles formales identificados y, de ser posible, añadir una breve tabla comparativa del estado del arte.
+
+---
+
+### 13. Declaración de alcance y limitaciones de la revisión
+
+* **Materiales inspeccionados:** Texto completo del manuscrito adjunto (`G25_QuezadaRodriguezRobertoEnrique_TelloFuentesMelanieCeleste.docx`), incluyendo sus 16 tablas, 6 figuras, ecuaciones, declaraciones y 32 referencias bibliográficas.
+
+
+* **Comprobaciones realizadas:** Evaluación de coherencia interna, rigor metodológico y estadístico, revisión de formato y auditoría bidireccional completa de citas y referencias dentro del documento.
+* **Aspectos no verificados:** No se inspeccionó el código fuente, los archivos JSON de resultados crudos ni el repositorio (enlace aún no provisto); no se verificaron externamente los DOI ni la disponibilidad de las versiones de software citadas mediante navegación web; no se recalcularon métricas a partir de datos crudos por no disponerse de los archivos de salida.

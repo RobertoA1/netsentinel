@@ -40,3 +40,13 @@ print("modelos en fondo", sorted(set(r["model"] for r in fo)))
 # CIC
 cf={r["model"]:r for r in D["cic_flow"]}; ch={r["model"]:r for r in D["cic_host"]}
 for nm,c in (("flow",cf),("host",ch)): print(nm,{m:(round(c[m]["pr_auc"],4),round(c[m]["roc_auc"],3),round(100*c[m]["fpr"],2),round(c[m]["recall"],2),round(c[m]["precision"],4),c[m]["umbral"]) for m in c})
+# nuevas metricas reconstruidas, tiempos y host W=5 / W=1
+ok(all(v == 0 for v in D["recon_max_fp_diff"].values()), "reconstruccion matriz de confusion 0 discrepancias")
+ok(f(D["rl_f1_from_means"]) == "0.805" and f(FL["logreg"]["f1"]) == "0.776", "RL F1 por corrida 0.776 vs medias 0.805")
+ok(f(EN["LR+RF+HGB"]["f1"]) == "0.810" and f(EN["LR+RF+HGB"]["mcc"]) == "0.744" and f(EN["LR+RF+HGB"]["fpr"]) == "0.100", "RL+RF+HGB F1/MCC/TFP")
+ok(round(FL["xgboost"]["secs_mean"]) == 43 and round(FL["logreg"]["secs_mean"]) == 59 and round(FL["random_forest"]["secs_mean"]) == 240 and round(FL["hist_gb"]["secs_mean"]) == 267, "tiempos medios base")
+ok(round(FL["hist_gb"]["secs_median"]) == 176 and round(FL["hist_gb"]["secs_sd"]) == 301 and round(FL["hist_gb"]["secs_max"]) == 1464, "HGB mediana/DE/max")
+ok(round(D["secs_total_flujo_h"], 1) == 10.1, "total horas flujo 10.1")
+ok(round(EN["RF+HGB"]["secs_est"]) == 56 and round(EN["LR+RF+HGB"]["secs_est"]) == 63 and round(EN["RF+HGB+XGB"]["secs_est"]) == 61 and round(EN["los 4"]["secs_est"]) == 68, "tiempos estimados ensambles")
+ok(f(H5["LR+RF+HGB"]["f1"]) == "0.881" and f(H5["LR+RF+HGB"]["mcc"]) == "0.851" and f(H1["LR+RF+HGB"]["f1"]) == "0.932" and f(H1["LR+RF+HGB"]["mcc"]) == "0.895", "host W=5 vs W=1 F1/MCC")
+print("sd_seeds_flujo_ens:", {k: round(v, 3) for k, v in D["sd_seeds_flujo_ens"].items()})

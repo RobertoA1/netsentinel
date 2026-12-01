@@ -45,8 +45,8 @@ R["Bergstra, 12"] = "[Bergstra, 12] Bergstra, J., Bengio, Y.: Random Search for 
 R["Cawley, 10"] = "[Cawley, 10] Cawley, G.C., Talbot, N.L.C.: On Over-fitting in Model Selection and Subsequent Selection Bias in Performance Evaluation, Journal of Machine Learning Research, 11, 2079-2107, 2010. https://www.jmlr.org/papers/volume11/cawley10a/cawley10a.pdf"
 R["COPE, 23"] = "[COPE, 23] Committee on Publication Ethics (COPE): Authorship and AI tools, COPE position statement, 13 February 2023. https://publicationethics.org/guidance/cope-position/authorship-and-ai-tools"
 R["Demšar, 06"] = "[Demšar, 06] Demšar, J.: Statistical Comparisons of Classifiers over Multiple Data Sets, Journal of Machine Learning Research, 7, 1-30, 2006. https://www.jmlr.org/papers/volume7/demsar06a/demsar06a.pdf"
-R["Holm, 79"] = "[Holm, 79] Holm, S.: A Simple Sequentially Rejective Multiple Test Procedure, Scandinavian Journal of Statistics, 6(2), 65-70, 1979."
-R["Pedregosa, 11"] = "[Pedregosa, 11] Pedregosa, F., Varoquaux, G., Gramfort, A., Michel, V., Thirion, B., Grisel, O., et al.: Scikit-learn: Machine Learning in Python, Journal of Machine Learning Research, 12, 2825-2830, 2011."
+R["Holm, 79"] = "[Holm, 79] Holm, S.: A Simple Sequentially Rejective Multiple Test Procedure, Scandinavian Journal of Statistics, 6(2), 65-70, 1979. https://www.jstor.org/stable/4615733"
+R["Pedregosa, 11"] = "[Pedregosa, 11] Pedregosa, F., Varoquaux, G., Gramfort, A., Michel, V., Thirion, B., Grisel, O., et al.: Scikit-learn: Machine Learning in Python, Journal of Machine Learning Research, 12, 2825-2830, 2011. https://www.jmlr.org/papers/volume12/pedregosa11a/pedregosa11a.pdf"
 R["Quiñonero-Candela, 08"] = "[Quiñonero-Candela, 08] Quiñonero-Candela, J., Sugiyama, M., Schwaighofer, A., Lawrence, N.D. (eds.): Dataset Shift in Machine Learning, The MIT Press, 2008. https://direct.mit.edu/books/edited-volume/3841/Dataset-Shift-in-Machine-Learning"
 REFS = [R[k] for k in sorted(R, key=lambda s: s.lower().replace("š", "s").replace("á", "a").replace("ñ", "n").replace("ž", "z"))]
 REFS = [r.replace("\u2010", "-") for r in REFS]

@@ -6,6 +6,7 @@ from xml.sax.saxutils import escape
 from lxml import etree
 from PIL import Image
 import texto as T
+from ecuaciones import omml
 
 TPL, OUT = sys.argv[1], sys.argv[2]
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -16,10 +17,11 @@ W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 CM = 567  # twips por cm
 
 # ------------------------------------------------------------------ utilidades XML
-def rpr(b=False, i=False, sz=None, sup=False, extra=""):
+def rpr(b=False, i=False, sz=None, sup=False, sub=False, extra=""):
     s = ("<w:b/><w:bCs/>" if b else "") + ("<w:i/><w:iCs/>" if i else "")
     if sz: s += f'<w:sz w:val="{sz}"/><w:szCs w:val="{sz}"/>'
     if sup: s += '<w:vertAlign w:val="superscript"/>'
+    if sub: s += '<w:vertAlign w:val="subscript"/>'
     return f"<w:rPr>{extra}{s}{LANG}</w:rPr>"
 
 def run(t, **k): return f'<w:r>{rpr(**k)}<w:t xml:space="preserve">{escape(t)}</w:t></w:r>'
@@ -29,11 +31,13 @@ def multicita(t):
 
 def runs(text, sz=None, b=False, i=False):
     text = multicita(text); out = []
-    for tok in re.split(r"(\*\*.+?\*\*|\*[^*]+?\*|\^[^^]+?\^)", text):
+    for tok in re.split(r"(\*\*.+?\*\*|\*[^*]+?\*|\^[^^]+?\^|~[^~]+?~)", text):
         if not tok: continue
         if tok.startswith("**"): out.append(run(tok[2:-2], b=True, i=i, sz=sz))
         elif tok.startswith("*"): out.append(run(tok[1:-1], b=b, i=not i, sz=sz))
         elif tok.startswith("^"): out.append(run(tok[1:-1], b=b, i=i, sz=sz, sup=True))
+        elif tok.startswith("~"):   # subindice; cursiva si es una sola letra (simbolo matematico)
+            c = tok[1:-1]; out.append(run(c, b=b, i=True if (len(c) == 1 and c.isalpha()) else i, sz=sz, sub=True))
         else: out.append(run(tok, b=b, i=i, sz=sz))
     return "".join(out)
 
@@ -58,6 +62,22 @@ def figura(archivo, ancho_cm, leyenda):
     return (f'<w:p><w:pPr><w:pStyle w:val="JUCSFigure"/><w:keepNext/></w:pPr><w:r><w:rPr><w:noProof/></w:rPr>{dr}</w:r></w:p>'
             + para("JUCSFigureTitle", leyenda, ppr='<w:spacing w:before="120" w:after="240"/>'))
 
+def ecuacion(latex, n):
+    """Ecuacion numerada: tabla sin bordes de 3 columnas (vacia | ecuacion centrada en modo display | numero)."""
+    anchos = (600, 5717, 600); tot = sum(anchos)
+    base = '<w:pStyle w:val="JUCSParagraphFirst"/><w:keepNext/><w:spacing w:before="40" w:after="40"/>'
+    celda = lambda w, p: f'<w:tc><w:tcPr><w:tcW w:w="{w}" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr>{p}</w:tc>'
+    vacio = f'<w:p><w:pPr>{base}</w:pPr></w:p>'
+    mat = f'<w:p><w:pPr>{base}<w:jc w:val="center"/></w:pPr><m:oMathPara><m:oMathParaPr><m:jc m:val="center"/></m:oMathParaPr><m:oMath>{omml(latex)}</m:oMath></m:oMathPara></w:p>'
+    numero = f'<w:p><w:pPr>{base}<w:jc w:val="right"/></w:pPr>{run("(" + str(n) + ")")}</w:p>'
+    nob = "".join(f'<w:{x} w:val="nil"/>' for x in ("top", "left", "bottom", "right", "insideH", "insideV"))
+    tbl = (f'<w:tbl><w:tblPr><w:tblW w:w="{tot}" w:type="dxa"/><w:jc w:val="center"/><w:tblBorders>{nob}</w:tblBorders><w:tblLayout w:type="fixed"/>'
+           f'<w:tblCellMar><w:left w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar></w:tblPr>'
+           f'<w:tblGrid>{"".join(f"<w:gridCol w:w={chr(34)}{w}{chr(34)}/>" for w in anchos)}</w:tblGrid>'
+           f'<w:tr><w:trPr><w:cantSplit/></w:trPr>{celda(anchos[0], vacio)}{celda(anchos[1], mat)}{celda(anchos[2], numero)}</w:tr></w:tbl>')
+    # parrafo separador: evita que Word una dos tablas contiguas
+    return tbl + '<w:p><w:pPr><w:pStyle w:val="JUCSParagraphFirst"/><w:keepNext/><w:spacing w:before="0" w:after="0" w:line="40" w:lineRule="exact"/></w:pPr></w:p>'
+
 def num(celda):
     m = re.match(r"\s*([-+]?\d+[.,]?\d*)", celda); return float(m.group(1).replace(",", ".")) if m else None
 
@@ -65,7 +85,7 @@ JC = {"l": "left", "c": "center", "r": "right", "j": "left"}
 def tabla(t):
     _, leyenda, enc, filas, anchos, o = t
     nc = len(enc); al = (o.get("al", "l" + "c" * (nc - 1)) + "c" * nc)[:nc]
-    sz = 18 if nc <= 4 else (17 if nc <= 6 else 16)
+    sz = o.get("sz", 18 if nc <= 4 else (17 if nc <= 6 else 16))
     tw = [int(round(a * CM)) for a in anchos]; assert len(tw) == nc and sum(tw) <= int(12.25 * CM), (leyenda[:20], sum(tw))
     bd = lambda s=4: "".join(f'<w:{x} w:val="single" w:sz="{s if x == "top" else 4}" w:space="0" w:color="auto"/>' for x in ("top", "left", "bottom", "right"))
     def celda(txt, ancho, jc, b=False, span=1, top=4, hdr=False, mejor=False, keep=True):
@@ -133,13 +153,18 @@ def cuerpo():
     for k, b in enumerate(B):
         t = b[0]; sig = B[k + 1][0] if k + 1 < len(B) else None
         if t == "h1":
-            o.append(para("JUCSHeading1", b[1], ppr=f'<w:spacing w:after="{120 if sig == "h2" else 240}"/>'))
+            sec = T.MAPA["S"][b[2]]
+            ppr = f'<w:numPr><w:numId w:val="0"/></w:numPr><w:tabs><w:tab w:val="left" w:pos="432"/></w:tabs><w:spacing w:after="{120 if sig == "h2" else 240}"/><w:ind w:left="432" w:hanging="432"/>'
+            o.append(f'<w:p><w:pPr><w:pStyle w:val="JUCSHeading1"/>{ppr}</w:pPr><w:r>{rpr()}<w:t xml:space="preserve">{escape(sec)} </w:t><w:tab/></w:r>{runs(b[1])}</w:p>')
         elif t == "h2":
-            o.append(para("JUCSHeading2", b[1], ppr='<w:spacing w:before="{}"/><w:ind w:left="578" w:hanging="578"/>'.format(0 if B[k - 1][0] == "h1" else 200)))
+            sec = T.MAPA["S"][b[2]]
+            ppr = f'<w:numPr><w:numId w:val="0"/></w:numPr><w:tabs><w:tab w:val="left" w:pos="578"/></w:tabs><w:spacing w:before="{0 if B[k - 1][0] == "h1" else 200}"/><w:ind w:left="578" w:hanging="578"/>'
+            o.append(f'<w:p><w:pPr><w:pStyle w:val="JUCSHeading2"/>{ppr}</w:pPr><w:r>{rpr()}<w:t xml:space="preserve">{escape(sec)} </w:t><w:tab/></w:r>{runs(b[1])}</w:p>')
         elif t == "agr":
             o.append(para("JUCSReferenceHeading", b[1], ppr='<w:spacing w:before="360" w:after="120"/>'))
         elif t == "p1": o.append(para("JUCSParagraphFirst", b[1]))
         elif t == "p": o.append(para("JUCSParagraph", b[1]))
+        elif t == "eq": o.append(ecuacion(b[1], b[3]))
         elif t == "fig": o.append(figura(b[1], b[2], b[3]))
         elif t == "tabla_ref":
             o.append('<w:p><w:pPr><w:pStyle w:val="JUCSParagraphFirst"/><w:keepNext/><w:spacing w:before="0" w:after="0" w:line="140" w:lineRule="exact"/></w:pPr></w:p>')
@@ -162,6 +187,16 @@ cab = cab.replace("<w:document ", "<w:document " + NS_EXTRA + " ", 1)
 sect = re.search(r"<w:sectPr\b.*?</w:sectPr>", raw, re.S).group(0)
 body = "".join(portada() + cuerpo())
 open(docp, "w", encoding="utf-8").write(cab + body + sect + "</w:body></w:document>")
+
+# desactivar autonumeracion de JUCSHeading1/2 para evitar doble numeracion al usar numeros explicitos
+styp = os.path.join(WORK, "word/styles.xml"); stys = open(styp, encoding="utf-8").read()
+for sid in ("JUCSHeading1", "JUCSHeading2"):
+    stys = re.sub(rf'(<w:style [^>]*w:styleId="{sid}"[^>]*>.*?)<w:numPr>.*?</w:numPr>(.*?</w:style>)', r"\1\2", stys, count=1, flags=re.S)
+open(styp, "w", encoding="utf-8").write(stys)
+nump = os.path.join(WORK, "word/numbering.xml"); nums = open(nump, encoding="utf-8").read()
+for sid in ("JUCSHeading1", "JUCSHeading2"):
+    nums = nums.replace(f'<w:pStyle w:val="{sid}"/>', "")
+open(nump, "w", encoding="utf-8").write(nums)
 
 # relaciones: quitar muestra (imagen, hipervinculos) y anadir las nuevas
 relp = os.path.join(WORK, "word/_rels/document.xml.rels"); rels = open(relp, encoding="utf-8").read()
