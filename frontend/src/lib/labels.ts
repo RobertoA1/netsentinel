@@ -1,44 +1,41 @@
-import type { Severity, FindingType, FindingStatus, LlmVerdict, LogAction, Direction, SourceFormat, AuditEventType, AlertChannel, RangeKey } from '../api/types'
+import type {
+  Severity, FindingType, FindingStatus, LlmVerdict, LogAction, Direction,
+  SourceFormat, AuditEventType, AlertChannel, RangeKey,
+} from '../api/types'
+import i18n from '../i18n'
 
 export const SEVERITIES: Severity[] = ['critical', 'high', 'medium', 'low', 'info']
-export const SEVERITY_LABEL: Record<Severity, string> = {
-  critical: 'Crítica', high: 'Alta', medium: 'Media', low: 'Baja', info: 'Informativa',
-}
+export const FINDING_TYPES: FindingType[] = ['beaconing', 'unusual_port', 'exfiltration', 'ids_alert', 'talker_anomaly']
+export const FINDING_STATUSES: FindingStatus[] = ['new', 'in_review', 'confirmed', 'false_positive', 'closed']
+export const AUDIT_EVENT_TYPES: AuditEventType[] = [
+  'login', 'logout', 'login_failed', 'module_enter', 'module_exit', 'create', 'update', 'delete', 'export', 'execute',
+]
+export const ALERT_CHANNELS: AlertChannel[] = ['in_app', 'email', 'webhook']
+export const LOG_ACTIONS: LogAction[] = ['pass', 'block', 'alert']
+export const DIRECTIONS: Direction[] = ['outbound', 'inbound', 'internal']
+export const LOG_TYPES = ['firewall', 'ids', 'flow'] as const
+export const SOURCE_FORMATS: SourceFormat[] = ['opnsense_filterlog', 'suricata_eve', 'ctu13_binetflow']
+export const CRITICALITIES = ['low', 'medium', 'high', 'critical'] as const
+export const ASSET_TYPE_KEYS = ['workstation', 'server', 'network', 'printer', 'iot', 'other'] as const
+
 /** Peldaños de la regla de intensidad (1 a 5). */
 export const SEVERITY_STEPS: Record<Severity, number> = { critical: 5, high: 4, medium: 3, low: 2, info: 1 }
 
-export const FINDING_TYPE_LABEL: Record<FindingType, string> = {
-  beaconing: 'Beaconing', unusual_port: 'Puerto inusual', exfiltration: 'Exfiltración',
-  ids_alert: 'Alerta IDS', talker_anomaly: 'Anomalía de talker',
-}
-export const FINDING_TYPE_PLAIN: Record<FindingType, string> = {
-  beaconing: 'Un equipo se comunica con un destino a intervalos demasiado regulares, como lo haría un programa malicioso que "reporta" a su controlador.',
-  unusual_port: 'Tráfico por un puerto que esta red normalmente no usa.',
-  exfiltration: 'Un equipo envió mucho más datos hacia afuera de lo que suele enviar.',
-  ids_alert: 'El sistema de detección de intrusos reconoció una firma de ataque conocida.',
-  talker_anomaly: 'Un equipo se comporta distinto a su línea base habitual.',
-}
-export const STATUS_LABEL: Record<FindingStatus, string> = {
-  new: 'Nuevo', in_review: 'En revisión', confirmed: 'Confirmado', false_positive: 'Falso positivo', closed: 'Cerrado',
-}
-export const VERDICT_LABEL: Record<LlmVerdict, string> = { real: 'Real', noise: 'Ruido', uncertain: 'Incierto' }
-export const ACTION_LABEL: Record<LogAction, string> = { pass: 'Permitido', block: 'Bloqueado', alert: 'Alerta' }
-export const DIRECTION_LABEL: Record<Direction, string> = { outbound: 'Saliente', inbound: 'Entrante', internal: 'Interno' }
-export const FORMAT_LABEL: Record<SourceFormat, string> = {
-  opnsense_filterlog: 'OPNsense filterlog', suricata_eve: 'Suricata EVE', ctu13_binetflow: 'CTU-13 binetflow',
-}
-export const LOG_TYPE_LABEL = { firewall: 'Firewall', ids: 'IDS', flow: 'Flujo' } as const
-export const EVENT_LABEL: Record<AuditEventType, string> = {
-  login: 'Inicio de sesión', logout: 'Cierre de sesión', login_failed: 'Inicio fallido',
-  module_enter: 'Entrada a módulo', module_exit: 'Salida de módulo', create: 'Creación',
-  update: 'Modificación', delete: 'Eliminación', export: 'Exportación', execute: 'Ejecución',
-}
-export const CHANNEL_LABEL: Record<AlertChannel, string> = { in_app: 'En la aplicación', email: 'Correo', webhook: 'Webhook' }
-export const RANGE_LABEL: Record<RangeKey, string> = { '1h': '1 hora', '24h': '24 horas', '7d': '7 días', '30d': '30 días' }
-export const CRITICALITY_LABEL = { low: 'Baja', medium: 'Media', high: 'Alta', critical: 'Crítica' } as const
-export const ASSET_TYPES: Record<string, string> = {
-  workstation: 'Estación de trabajo', server: 'Servidor', network: 'Equipo de red', printer: 'Impresora', iot: 'IoT', other: 'Otro',
-}
+export const tSeverity = (s: Severity) => i18n.t(`labels.severity.${s}`)
+export const tFindingType = (t: FindingType) => i18n.t(`labels.findingType.${t}`)
+export const tFindingPlain = (t: FindingType) => i18n.t(`labels.findingPlain.${t}`)
+export const tStatus = (s: FindingStatus) => i18n.t(`labels.findingStatus.${s}`)
+export const tVerdict = (v: LlmVerdict) => i18n.t(`labels.verdict.${v}`)
+export const tAction = (a: LogAction) => i18n.t(`labels.logAction.${a}`)
+export const tDirection = (d: Direction) => i18n.t(`labels.direction.${d}`)
+export const tFormat = (f: SourceFormat) => i18n.t(`labels.format.${f}`)
+export const tLogType = (t: 'firewall' | 'ids' | 'flow') => i18n.t(`labels.logType.${t}`)
+export const tEvent = (e: AuditEventType | string) => i18n.t(`labels.eventType.${e}`, { defaultValue: e })
+export const tChannel = (c: AlertChannel) => i18n.t(`labels.channel.${c}`)
+export const tRange = (r: RangeKey) => i18n.t(`labels.range.${r}`)
+export const tCriticality = (c: 'low' | 'medium' | 'high' | 'critical') => i18n.t(`labels.criticality.${c}`)
+export const tAssetType = (a: string) => i18n.t(`labels.assetType.${a}`, { defaultValue: a })
+export const tActionPerm = (a: string) => i18n.t(`labels.actionPerm.${a}`, { defaultValue: a })
 
 export const MODULES: Record<string, { label: string; path: string }> = {
   dashboard: { label: 'Panel', path: '/dashboard' },
@@ -46,6 +43,7 @@ export const MODULES: Record<string, { label: string; path: string }> = {
   alerts: { label: 'Alertas', path: '/alerts' },
   logs: { label: 'Registros', path: '/logs' },
   reports: { label: 'Reportes', path: '/reports' },
+  assistant: { label: 'Chatbot IA', path: '/assistant' },
   ingestion: { label: 'Ingesta', path: '/ingestion' },
   assets: { label: 'Activos', path: '/assets' },
   sources: { label: 'Fuentes', path: '/sources' },
@@ -62,7 +60,7 @@ export const MODULES: Record<string, { label: string; path: string }> = {
   ml_inference: { label: 'ML · Inferencia', path: '/ml/inferencia' },
   ml_optuna: { label: 'ML · Optuna', path: '/ml/optuna' },
 }
-/** Módulo al que pertenece una ruta (la ruta más larga que la contiene como prefijo). */
+
 export function moduleOfRoute(pathname: string): string | null {
   let best: string | null = null
   for (const [code, m] of Object.entries(MODULES)) {
@@ -70,7 +68,18 @@ export function moduleOfRoute(pathname: string): string | null {
   }
   return best
 }
-export const moduleLabel = (code: string | null | undefined) => (code ? MODULES[code]?.label ?? code : '—')
-export const ACTION_PERM_LABEL: Record<string, string> = {
-  view: 'Ver', create: 'Crear', update: 'Editar', delete: 'Eliminar', export: 'Exportar', execute: 'Ejecutar',
+
+export const moduleLabel = (code: string | null | undefined) =>
+  (code ? i18n.t(`modules.${code}`, { defaultValue: MODULES[code]?.label ?? code }) : '—')
+
+// Legacy exports kept for any remaining references (e.g. ML pages)
+export const SEVERITY_LABEL: Record<Severity, string> = {
+  critical: 'Crítica', high: 'Alta', medium: 'Media', low: 'Baja', info: 'Informativa',
+}
+export const FINDING_TYPE_LABEL: Record<FindingType, string> = {
+  beaconing: 'Beaconing', unusual_port: 'Puerto inusual', exfiltration: 'Exfiltración',
+  ids_alert: 'Alerta IDS', talker_anomaly: 'Anomalía de talker',
+}
+export const FORMAT_LABEL: Record<SourceFormat, string> = {
+  opnsense_filterlog: 'OPNsense filterlog', suricata_eve: 'Suricata EVE', ctu13_binetflow: 'CTU-13 binetflow',
 }

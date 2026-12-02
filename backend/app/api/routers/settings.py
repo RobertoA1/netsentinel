@@ -42,6 +42,8 @@ def get_llm(db: Session = Depends(get_db), _=Depends(require("llm:view"))):
 @router.put("/llm", response_model=LLMSettings)
 def put_llm(body: LLMSettings, db: Session = Depends(get_db), _=Depends(require("llm:update")),
             audit: AuditCtx = Depends(audited("update", "llm", "settings_llm"))):
+    if body.provider == "openai" and not body.base_url.strip():
+        body.base_url = "https://api.openai.com/v1"
     if not body.base_url.startswith(("http://", "https://")):
         raise HTTPException(422, "base_url debe comenzar con http:// o https://")
     settings_service.put_setting(db, "llm", body)

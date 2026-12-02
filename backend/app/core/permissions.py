@@ -14,6 +14,7 @@ MODULES: dict[str, tuple[str, list[str]]] = {
     "ingestion": ("Ingesta", ["view", "execute"]),
     "detection": ("Detección", ["view", "update", "execute"]),
     "llm": ("Modelo LLM", ["view", "update", "execute"]),
+    "assistant": ("Asistente IA", ["view", "execute"]),
     "users": ("Usuarios", ["view", "create", "update", "delete"]),
     "roles": ("Roles", ["view", "create", "update", "delete"]),
     "audit": ("Bitácora", ["view", "export"]),
@@ -43,18 +44,20 @@ ROLE_SEEDS: dict[str, tuple[str, list[str]]] = {
     "admin": ("Administrador: acceso total", list(ALL_PERMISSIONS)),
     "analyst": (
         "Analista: opera hallazgos, alertas e ingesta",
-        _views(*OPERATIONAL_VIEW, "reports")
-        + ["findings:update", "findings:export", "logs:export", "alerts:create", "alerts:update",
+        _views(*OPERATIONAL_VIEW, "reports", "assistant")
+        + ["assistant:execute", "findings:update", "findings:export", "logs:export", "alerts:create", "alerts:update",
            "alerts:delete", "ingestion:execute", "detection:execute", "reports:export"]
         + ML_VIEW + ["ml_inference:execute", "ml_inference:export", "ml_data:export", "ml_evaluation:export",
                      "ml_explain:export"],
     ),
     "auditor": (
         "Auditor: solo lectura, bitácora y reportes",
-        _views(*OPERATIONAL_VIEW, "reports", "audit") + ML_VIEW + ["reports:export", "audit:export", "logs:export"],
+        _views(*OPERATIONAL_VIEW, "reports", "audit", "assistant") + ["assistant:execute"] + ML_VIEW
+        + ["reports:export", "audit:export", "logs:export"],
     ),
     "manager": ("Gerencia: panel y reportes de gestión",
-                ["dashboard:view", "reports:view", "reports:export", "ml_evaluation:view"]),
+                ["dashboard:view", "reports:view", "reports:export", "ml_evaluation:view",
+                 "assistant:view", "assistant:execute"]),
 }
 
 

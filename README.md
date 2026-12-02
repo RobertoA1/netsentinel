@@ -127,9 +127,37 @@ La primera vez que abra n8n le pedirá crear su cuenta de propietario (es local 
 ## Módulos
 
 Panel · Logs · Hallazgos · Alertas (y reglas) · Reportes (operacionales y de gestión, PDF/DOCX/XLSX) ·
-Activos · Fuentes · Listas (permitidos/denegados) · Ingesta · Detección y LLM (configuración) ·
-Usuarios y roles (RBAC) · **Bitácora** (eventos, sesiones por módulo y tiempo de uso).
+**Asistente IA / Chatbot** (voz y escritura con OpenAI `gpt-6-luna` y síntesis de texto de IA a Speech) ·
+Activos · Fuentes · Listas (permitidos/denegados) · Ingesta · Detección y Motor IA (OpenAI `gpt-6-luna` u Ollama) ·
+Usuarios y roles (RBAC) · **Bitácora de auditoría** (eventos, sesiones por módulo, tiempo de uso, consultas al chatbot y exportación CSV/JSON).
 El contrato completo de la API está en [`docs/API_CONTRACT.md`](docs/API_CONTRACT.md).
+
+### Tema claro/oscuro y modo bilingüe (ES / EN)
+
+- **Fondo claro / oscuro:** conmutador rápido en la barra superior, en el inicio de sesión y en *Mi perfil* (`Claro`, `Oscuro`, `Sistema`), persistido en `localStorage` y en `user_profiles.theme` (PostgreSQL).
+- **Modo bilingüe Español / Inglés:** implementado con `i18next` y `react-i18next`, con selector `ES | EN` en la barra superior, inicio de sesión y perfil, persistido en `user_profiles.language` (PostgreSQL). El chatbot y la síntesis de voz responden en el idioma activo.
+
+### Chatbot IA en voz y escritura (`gpt-6-luna`)
+
+- **Escritura por IA:** `POST /api/v1/chat/message` invoca OpenAI **`gpt-6-luna`** (Responses API con respaldo a Chat Completions), inyectando contexto real de PostgreSQL filtrado por los permisos RBAC del usuario y guardando el historial en `chat_sessions` y `chat_messages`.
+- **Voz (IA a Speech y dictado):** `POST /api/v1/chat/tts` sintetiza las respuestas de la IA a audio MP3 (OpenAI TTS, con respaldo local de `window.speechSynthesis`); la entrada por voz utiliza `SpeechRecognition` del navegador con respaldo `POST /api/v1/chat/stt` (OpenAI Transcriptions).
+- **Auditoría:** cada consulta al chatbot, síntesis de voz y transcripción queda registrada en `audit_events` y las visitas al módulo en `module_sessions`.
+
+## Despliegue en Vercel (FastAPI + React + PostgreSQL)
+
+El repositorio incluye [`vercel.json`](vercel.json), [`api/index.py`](api/index.py) y [`requirements.txt`](requirements.txt) para desplegar el frontend Vite/React y el backend FastAPI en un solo proyecto de Vercel:
+
+1. Conecte el repositorio de GitHub (`RobertoA1/netsentinel`) en Vercel.
+2. Configure una base de datos **PostgreSQL** en la nube (Neon / Vercel Postgres / Supabase) y agregue las variables de entorno en Vercel:
+   - `DATABASE_URL` (PostgreSQL)
+   - `JWT_SECRET` (secreto aleatorio)
+   - `ADMIN_PASSWORD` (contraseña inicial del administrador)
+   - `ADMIN_USERNAME` (por defecto `admin`) y `ADMIN_EMAIL`
+   - `OPENAI_API_KEY` (clave de OpenAI)
+   - `OPENAI_MODEL=gpt-6-luna`
+   - `LLM_PROVIDER=openai`
+   - `AUTO_INIT_DB=true` (crea las tablas y aplica la semilla inicial automáticamente en el primer arranque)
+3. Vercel construye `frontend/` en `frontend/dist` y enruta `/api/*` al punto de entrada FastAPI en `api/index.py`.
 
 ## Laboratorio de aprendizaje automático
 

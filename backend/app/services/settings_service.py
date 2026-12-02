@@ -18,7 +18,15 @@ _MODELS = {"detection": DetectionSettings, "llm": LLMSettings, "retention": Rete
 def default_for(key: str) -> BaseModel:
     s = get_settings()
     if key == "llm":
-        return LLMSettings(base_url=s.ollama_base_url, model=s.ollama_model,
+        use_openai = s.llm_provider.lower() == "openai" or (not s.llm_provider and bool(s.openai_api_key))
+        if use_openai:
+            return LLMSettings(
+                provider="openai",
+                base_url=s.openai_base_url or "https://api.openai.com/v1",
+                model=s.openai_model,
+                max_findings_per_run=s.llm_max_findings_per_run,
+            )
+        return LLMSettings(provider="ollama", base_url=s.ollama_base_url, model=s.ollama_model,
                            max_findings_per_run=s.llm_max_findings_per_run)
     return _MODELS[key]()
 

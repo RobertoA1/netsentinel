@@ -1,6 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Pencil, Plus, Trash2 } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { api } from '../api/client'
 import { useGet } from '../api/hooks'
 import type { Page } from '../api/types'
@@ -34,7 +35,7 @@ interface Props<T extends { id: number }> {
   path: string
   title: string
   desc: string
-  noun: string // "activo"
+  noun: string
   nounPlural?: string
   paginated?: boolean
   searchable?: boolean
@@ -56,6 +57,7 @@ interface Props<T extends { id: number }> {
 }
 
 export function CrudPage<T extends { id: number }>(p: Props<T>) {
+  const { t } = useTranslation()
   const can = useCan(p.module)
   const qc = useQueryClient()
   const toast = useToast()
@@ -77,12 +79,15 @@ export function CrudPage<T extends { id: number }>(p: Props<T>) {
   const refresh = () => qc.invalidateQueries({ queryKey: [p.path] })
   const save = useMutation({
     mutationFn: (body: unknown) => (editing ? api.put(`${p.path}/${editing.id}`, body) : api.post(p.path, body)),
-    onSuccess: () => { toast.ok(editing ? `${cap(p.noun)} actualizado.` : `${cap(p.noun)} creado.`); close(); void refresh() },
+    onSuccess: () => {
+      toast.ok(editing ? t('common.updatedMsg', { noun: cap(p.noun) }) : t('common.createdMsg', { noun: cap(p.noun) }))
+      close(); void refresh()
+    },
     onError: (e) => toast.err(errMsg(e)),
   })
   const remove = useMutation({
     mutationFn: (i: T) => api.del(`${p.path}/${i.id}`),
-    onSuccess: () => { toast.ok(`${cap(p.noun)} eliminado.`); setDel(null); void refresh() },
+    onSuccess: () => { toast.ok(t('common.deletedMsg', { noun: cap(p.noun) })); setDel(null); void refresh() },
     onError: (e) => { toast.err(errMsg(e)); setDel(null) },
   })
 
@@ -98,7 +103,7 @@ export function CrudPage<T extends { id: number }>(p: Props<T>) {
       if (f.hideOnEdit && editing) continue
       if (f.onlyOnCreate && editing) continue
       const v = form[f.key]
-      if (f.required && (v === '' || v === null || v === undefined)) er[f.key] = 'Este campo es obligatorio.'
+      if (f.required && (v === '' || v === null || v === undefined)) er[f.key] = t('common.requiredField')
       else if (f.validate) { const m = f.validate(v, form); if (m) er[f.key] = m }
     }
     setErrs(er)
@@ -112,22 +117,22 @@ export function CrudPage<T extends { id: number }>(p: Props<T>) {
     <div className="page">
       <PageHead title={p.title} desc={p.desc}>
         {p.extraHeader}
-        {can.create && <Button variant="primary" onClick={openCreate}><Plus size={16} /> Nuevo {p.noun}</Button>}
+        {can.create && <Button variant="primary" onClick={openCreate}><Plus size={16} /> {t('common.newItem', { noun: p.noun })}</Button>}
       </PageHead>
       <section className="panel">
         {(p.searchable || p.filters) && (
           <div className="filters">
-            {p.searchable && <TextField label="Buscar" className="wide" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} />}
+            {p.searchable && <TextField label={t('common.search')} className="wide" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} />}
             {p.filters}
           </div>
         )}
         <DataState q={q} skeleton={<SkeletonRows rows={6} h={22} />} isEmpty={(d) => items(d).length === 0}
-          empty={<EmptyState title={search ? 'Sin resultados' : `Aún no hay ${p.nounPlural ?? p.noun + 's'}`} action={!search && can.create ? <Button variant="primary" onClick={openCreate}><Plus size={16} /> Nuevo {p.noun}</Button> : undefined}>{search ? 'Pruebe con otra búsqueda.' : p.emptyHelp}</EmptyState>}>
+          empty={<EmptyState title={search ? t('common.noResults') : t('common.notYet', { noun: p.nounPlural ?? p.noun + 's' })} action={!search && can.create ? <Button variant="primary" onClick={openCreate}><Plus size={16} /> {t('common.newItem', { noun: p.noun })}</Button> : undefined}>{search ? t('common.tryOtherSearch') : p.emptyHelp}</EmptyState>}>
           {(d) => (
             <>
               <div className="table-wrap">
                 <table className="t">
-                  <thead><tr>{p.columns.map((c) => <th key={c.header} className={c.num ? 'num' : ''}>{c.header}</th>)}{showActions && <th className="num"><span className="sr-only">Acciones</span></th>}</tr></thead>
+                  <thead><tr>{p.columns.map((c) => <th key={c.header} className={c.num ? 'num' : ''}>{c.header}</th>)}{showActions && <th className="num"><span className="sr-only">{t('common.actions')}</span></th>}</tr></thead>
                   <tbody>
                     {items(d).map((i) => (
                       <tr key={i.id}>
@@ -135,8 +140,8 @@ export function CrudPage<T extends { id: number }>(p: Props<T>) {
                         {showActions && (
                           <td className="actions">
                             {p.rowActions?.(i)}
-                            {editable && can.update && <Button size="sm" variant="ghost" icon onClick={() => openEdit(i)} aria-label={`Editar ${p.noun}`}><Pencil size={15} /></Button>}
-                            {can.delete && (p.canDelete ? p.canDelete(i) : true) && <Button size="sm" variant="ghost" icon onClick={() => setDel(i)} aria-label={`Eliminar ${p.noun}`}><Trash2 size={15} /></Button>}
+                            {editable && can.update && <Button size="sm" variant="ghost" icon onClick={() => openEdit(i)} aria-label={t('common.editItem', { noun: p.noun })}><Pencil size={15} /></Button>}
+                            {can.delete && (p.canDelete ? p.canDelete(i) : true) && <Button size="sm" variant="ghost" icon onClick={() => setDel(i)} aria-label={t('common.deleteItem', { noun: p.noun })}><Trash2 size={15} /></Button>}
                           </td>
                         )}
                       </tr>
@@ -150,8 +155,8 @@ export function CrudPage<T extends { id: number }>(p: Props<T>) {
         </DataState>
       </section>
 
-      <Dialog open={creating} onClose={close} title={editing ? `Editar ${p.noun}` : `Nuevo ${p.noun}`} wide={p.wide}
-        footer={<><Button onClick={close}>Cancelar</Button><Button variant="primary" type="submit" form="crud-form" loading={save.isPending}>Guardar</Button></>}>
+      <Dialog open={creating} onClose={close} title={editing ? t('common.editItem', { noun: p.noun }) : t('common.newItem', { noun: p.noun })} wide={p.wide}
+        footer={<><Button onClick={close}>{t('common.cancel')}</Button><Button variant="primary" type="submit" form="crud-form" loading={save.isPending}>{t('common.save')}</Button></>}>
         <form id="crud-form" onSubmit={submit} noValidate>
           <div className="form-grid">
             {p.fields.filter((f) => f.type !== 'hidden' && !(editing && (f.hideOnEdit || f.onlyOnCreate))).map((f) => {
@@ -169,8 +174,8 @@ export function CrudPage<T extends { id: number }>(p: Props<T>) {
           {p.extraForm?.(form, set, errs)}
         </form>
       </Dialog>
-      <ConfirmDialog open={!!del} danger title={`Eliminar ${p.noun}`} confirmLabel="Eliminar" busy={remove.isPending}
-        message={del ? (p.deleteMessage?.(del) ?? `¿Eliminar este ${p.noun}? Esta acción no se puede deshacer.`) : ''}
+      <ConfirmDialog open={!!del} danger title={t('common.deleteItem', { noun: p.noun })} confirmLabel={t('common.delete')} busy={remove.isPending}
+        message={del ? (p.deleteMessage?.(del) ?? t('common.deleteConfirm', { noun: p.noun })) : ''}
         onConfirm={() => del && remove.mutate(del)} onCancel={() => setDel(null)} />
     </div>
   )

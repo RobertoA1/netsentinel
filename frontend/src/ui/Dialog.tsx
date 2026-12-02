@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { X } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { Button } from './Button'
 
 interface Props {
@@ -12,8 +13,8 @@ interface Props {
   drawer?: boolean
 }
 
-/** <dialog> nativo: foco atrapado, Escape y cierre por clic en el fondo. */
 export function Dialog({ open, onClose, title, children, footer, wide, drawer }: Props) {
+  const { t } = useTranslation()
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const d = ref.current
@@ -33,7 +34,7 @@ export function Dialog({ open, onClose, title, children, footer, wide, drawer }:
         <>
           <div className="dlg-head">
             <h2>{title}</h2>
-            <Button variant="ghost" icon size="sm" onClick={onClose} aria-label="Cerrar"><X size={16} /></Button>
+            <Button variant="ghost" icon size="sm" onClick={onClose} aria-label={t('common.close')}><X size={16} /></Button>
           </div>
           <div className="dlg-body">{children}</div>
           {footer && <div className="dlg-foot">{footer}</div>}
@@ -53,13 +54,14 @@ interface ConfirmProps {
   onConfirm: () => void
   onCancel: () => void
 }
-export function ConfirmDialog({ open, title, message, confirmLabel = 'Confirmar', danger, busy, onConfirm, onCancel }: ConfirmProps) {
+export function ConfirmDialog({ open, title, message, confirmLabel, danger, busy, onConfirm, onCancel }: ConfirmProps) {
+  const { t } = useTranslation()
   return (
     <Dialog
       open={open} onClose={onCancel} title={title}
       footer={<>
-        <Button onClick={onCancel}>Cancelar</Button>
-        <Button variant={danger ? 'danger' : 'primary'} onClick={onConfirm} loading={busy}>{confirmLabel}</Button>
+        <Button onClick={onCancel}>{t('common.cancel')}</Button>
+        <Button variant={danger ? 'danger' : 'primary'} onClick={onConfirm} loading={busy}>{confirmLabel ?? t('common.confirm')}</Button>
       </>}
     >
       <p>{message}</p>

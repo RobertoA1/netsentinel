@@ -1,24 +1,28 @@
 from __future__ import annotations
 
+import os
 from functools import lru_cache
 from typing import Iterator
 
 from sqlalchemy import create_engine
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
-from sqlalchemy.pool import StaticPool
+from sqlalchemy.pool import NullPool, StaticPool
 
 from app.core.config import get_settings
 
 
 @lru_cache
 def get_engine() -> Engine:
-    url = get_settings().database_url
+    cfg = get_settings()
+    url = cfg.database_url
     if url.startswith("sqlite"):
         kwargs: dict = {"connect_args": {"check_same_thread": False}}
         if ":memory:" in url or url.endswith("sqlite://"):
             kwargs["poolclass"] = StaticPool
         return create_engine(url, **kwargs)
+    if cfg.serverless or os.environ.get("VERCEL") == "1":
+        return create_engine(url, poolclass=NullPool, pool_pre_ping=True)
     return create_engine(url, pool_pre_ping=True, pool_size=10, max_overflow=10)
 
 

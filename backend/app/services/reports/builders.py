@@ -386,7 +386,10 @@ REPORTS: dict[str, ReportDef] = {r.code: r for r in [
 
 
 def _register_ml() -> None:
-    from app.services.reports.ml_builders import ML_REPORTS
+    try:
+        from app.services.reports.ml_builders import ML_REPORTS
+    except ImportError:
+        return
 
     for r in ML_REPORTS:
         REPORTS[r.code] = r

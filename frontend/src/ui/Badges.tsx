@@ -1,14 +1,18 @@
+import { useTranslation } from 'react-i18next'
 import type { FindingStatus, LogAction, LlmVerdict } from '../api/types'
-import { ACTION_LABEL, STATUS_LABEL, VERDICT_LABEL } from '../lib/labels'
+import { tAction, tStatus, tVerdict } from '../lib/labels'
 
 export function StatusBadge({ status }: { status: FindingStatus }) {
+  useTranslation()
   const cls = status === 'new' ? 'accent' : status === 'in_review' ? 'med' : status === 'confirmed' ? 'crit' : status === 'false_positive' ? '' : 'ok'
-  return <span className={`badge ${cls}`}>{STATUS_LABEL[status]}</span>
+  return <span className={`badge ${cls}`}>{tStatus(status)}</span>
 }
 export function ActionBadge({ action }: { action: LogAction }) {
-  return <span className={`badge ${action === 'block' ? 'crit' : action === 'alert' ? 'med' : ''}`}>{ACTION_LABEL[action]}</span>
+  useTranslation()
+  return <span className={`badge ${action === 'block' ? 'crit' : action === 'alert' ? 'med' : ''}`}>{tAction(action)}</span>
 }
 export function VerdictBadge({ verdict }: { verdict: LlmVerdict | null }) {
-  if (!verdict) return <span className="badge outline">Sin veredicto IA</span>
-  return <span className={`badge ${verdict === 'real' ? 'crit' : verdict === 'noise' ? '' : 'med'}`}>IA: {VERDICT_LABEL[verdict]}</span>
+  const { t } = useTranslation()
+  if (!verdict) return <span className="badge outline">{t('labels.verdict.none')}</span>
+  return <span className={`badge ${verdict === 'real' ? 'crit' : verdict === 'noise' ? '' : 'med'}`}>{t('labels.verdict.prefix', { label: tVerdict(verdict) })}</span>
 }

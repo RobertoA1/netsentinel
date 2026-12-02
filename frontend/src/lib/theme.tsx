@@ -1,12 +1,24 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { api, tokens } from '../api/client'
 
 export type ThemePref = 'system' | 'light' | 'dark'
 const KEY = 'ns-theme'
-const Ctx = createContext<{ pref: ThemePref; setPref: (t: ThemePref) => void; resolved: 'light' | 'dark' } | null>(null)
+
+interface ThemeCtx {
+  pref: ThemePref
+  resolved: 'light' | 'dark'
+  setPref: (t: ThemePref, persistServer?: boolean) => void
+  toggle: () => void
+}
+
+const Ctx = createContext<ThemeCtx | null>(null)
 
 function initial(): ThemePref {
-  try { const v = localStorage.getItem(KEY); if (v === 'light' || v === 'dark' || v === 'system') return v } catch { /* nada */ }
-  return 'system'
+  try {
+    const v = localStorage.getItem(KEY)
+    if (v === 'light' || v === 'dark' || v === 'system') return v
+  } catch { /* nada */ }
+  return 'light'
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
@@ -20,18 +32,26 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     return () => mq.removeEventListener('change', h)
   }, [])
 
-  const resolved = pref === 'system' ? (sys ? 'dark' : 'light') : pref
+  const resolved: 'light' | 'dark' = pref === 'system' ? (sys ? 'dark' : 'light') : pref
+
   useEffect(() => {
     document.documentElement.dataset.theme = resolved
     document.documentElement.style.colorScheme = resolved
   }, [resolved])
 
-  const setPref = useCallback((t: ThemePref) => {
+  const setPref = useCallback((t: ThemePref, persistServer = false) => {
     setPrefState(t)
     try { localStorage.setItem(KEY, t) } catch { /* nada */ }
+    if (persistServer && tokens.access) {
+      void api.put('/auth/me/profile', { theme: t }).catch(() => {})
+    }
   }, [])
 
-  const value = useMemo(() => ({ pref, setPref, resolved }), [pref, setPref, resolved])
+  const toggle = useCallback(() => {
+    setPref(resolved === 'dark' ? 'light' : 'dark', true)
+  }, [resolved, setPref])
+
+  const value = useMemo(() => ({ pref, setPref, resolved, toggle }), [pref, setPref, resolved, toggle])
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
 

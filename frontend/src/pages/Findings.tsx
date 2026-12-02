@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import { X } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { useGet } from '../api/hooks'
 import type { Finding, Page } from '../api/types'
 import { useFilters } from '../lib/useFilters'
@@ -11,9 +12,10 @@ import { Pagination } from '../ui/Pagination'
 import { SeverityBadge } from '../ui/Gauge'
 import { StatusBadge, VerdictBadge } from '../ui/Badges'
 import { num, useFmt } from '../lib/format'
-import { FINDING_TYPE_LABEL, SEVERITIES, SEVERITY_LABEL, STATUS_LABEL } from '../lib/labels'
+import { FINDING_STATUSES, FINDING_TYPES, SEVERITIES, tFindingType, tSeverity, tStatus } from '../lib/labels'
 
 export default function Findings() {
+  const { t } = useTranslation()
   const F = useFilters({ range: '30d', is_noise: 'false' })
   const fmt = useFmt()
   const nav = useNavigate()
@@ -25,25 +27,29 @@ export default function Findings() {
 
   return (
     <div className="page">
-      <PageHead title="Hallazgos" desc="Comportamientos sospechosos detectados. Cada uno trae su evidencia y una explicación en lenguaje llano." />
+      <PageHead title={t('findings.title')} desc={t('findings.desc')} />
       <section className="panel">
-        <div className="filters" role="search" aria-label="Filtros de hallazgos">
-          <TextField label="Buscar" className="wide" value={v.q || ''} onChange={sf('q')} placeholder="Título, IP…" />
-          <SelectField label="Tipo" value={v.finding_type || ''} onChange={sf('finding_type')} placeholder="Todos" options={Object.entries(FINDING_TYPE_LABEL).map(([value, label]) => ({ value, label }))} />
-          <SelectField label="Severidad" value={v.severity || ''} onChange={sf('severity')} placeholder="Todas" options={SEVERITIES.map((s) => ({ value: s, label: SEVERITY_LABEL[s] }))} />
-          <SelectField label="Estado" value={v.status || ''} onChange={sf('status')} placeholder="Todos" options={Object.entries(STATUS_LABEL).map(([value, label]) => ({ value, label }))} />
-          <TextField label="IP origen" mono value={v.src_ip || ''} onChange={sf('src_ip')} />
+        <div className="filters" role="search" aria-label={t('findings.filtersAria')}>
+          <TextField label={t('common.search')} className="wide" value={v.q || ''} onChange={sf('q')} placeholder={t('findings.searchPh')} />
+          <SelectField label={t('common.type')} value={v.finding_type || ''} onChange={sf('finding_type')} placeholder={t('common.all')} options={FINDING_TYPES.map((value) => ({ value, label: tFindingType(value) }))} />
+          <SelectField label={t('findings.severity')} value={v.severity || ''} onChange={sf('severity')} placeholder={t('common.allF')} options={SEVERITIES.map((s) => ({ value: s, label: tSeverity(s) }))} />
+          <SelectField label={t('common.status')} value={v.status || ''} onChange={sf('status')} placeholder={t('common.all')} options={FINDING_STATUSES.map((value) => ({ value, label: tStatus(value) }))} />
+          <TextField label={t('findings.srcIp')} mono value={v.src_ip || ''} onChange={sf('src_ip')} />
           <TimeFilter values={v} set={F.set} />
-          <div className="field"><span className="label">&nbsp;</span><Check label="Mostrar ruido filtrado" checked={showNoise} onChange={(c) => F.set({ is_noise: c ? 'all' : 'false' })} /></div>
-          {active && <Button variant="ghost" onClick={() => F.reset()}><X size={15} /> Restablecer</Button>}
+          <div className="field"><span className="label">&nbsp;</span><Check label={t('findings.showNoise')} checked={showNoise} onChange={(c) => F.set({ is_noise: c ? 'all' : 'false' })} /></div>
+          {active && <Button variant="ghost" onClick={() => F.reset()}><X size={15} /> {t('common.reset')}</Button>}
         </div>
         <DataState q={q} skeleton={<SkeletonRows rows={8} h={22} />} isEmpty={(d) => d.items.length === 0}
-          empty={<EmptyState title="No hay hallazgos con estos filtros">{showNoise ? 'Pruebe ampliando el rango.' : 'Si espera ver más, active "Mostrar ruido filtrado" o amplíe el rango.'}</EmptyState>}>
+          empty={<EmptyState title={t('findings.emptyTitle')}>{showNoise ? t('findings.emptyNoise') : t('findings.emptyNoNoise')}</EmptyState>}>
           {(d) => (
             <>
               <div className="table-wrap">
                 <table className="t">
-                  <thead><tr><th>Severidad</th><th>Hallazgo</th><th>Tipo</th><th>Estado</th><th>Análisis IA</th><th className="num">Puntaje</th><th className="num">Veces</th><th>Último</th><th>Asignado</th></tr></thead>
+                  <thead><tr>
+                    <th>{t('findings.severity')}</th><th>{t('findings.colFinding')}</th><th>{t('common.type')}</th><th>{t('common.status')}</th>
+                    <th>{t('findings.colAi')}</th><th className="num">{t('findings.colScore')}</th><th className="num">{t('findings.colTimes')}</th>
+                    <th>{t('findings.colLast')}</th><th>{t('findings.colAssigned')}</th>
+                  </tr></thead>
                   <tbody>
                     {d.items.map((f) => (
                       <tr key={f.id} className="clickable" onClick={() => nav(`/findings/${f.id}`)} style={f.is_noise ? { opacity: 0.72 } : undefined}>
@@ -52,13 +58,13 @@ export default function Findings() {
                           <a href={`/findings/${f.id}`} onClick={(e) => { e.preventDefault(); e.stopPropagation(); nav(`/findings/${f.id}`) }} className="cell-main" style={{ color: 'inherit', textDecoration: 'none' }}>{f.title}</a>
                           <div className="small muted mono">{f.src_ip ?? '—'}{f.dst_ip ? ` → ${f.dst_ip}${f.dst_port ? ':' + f.dst_port : ''}` : ''}</div>
                         </td>
-                        <td>{FINDING_TYPE_LABEL[f.finding_type]}</td>
+                        <td>{tFindingType(f.finding_type)}</td>
                         <td><StatusBadge status={f.status} /></td>
-                        <td>{f.is_noise ? <span className="badge">Ruido</span> : <VerdictBadge verdict={f.llm_verdict} />}</td>
+                        <td>{f.is_noise ? <span className="badge">{t('dashboard.noise')}</span> : <VerdictBadge verdict={f.llm_verdict} />}</td>
                         <td className="num">{f.score.toFixed(0)}</td>
                         <td className="num">{num(f.occurrences)}</td>
                         <td className="nowrap">{fmt.short(f.last_seen)}</td>
-                        <td>{f.assigned_to?.full_name ?? <span className="muted">Sin asignar</span>}</td>
+                        <td>{f.assigned_to?.full_name ?? <span className="muted">{t('findings.unassigned')}</span>}</td>
                       </tr>
                     ))}
                   </tbody>

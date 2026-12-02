@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { FlowRow } from '../api/types'
 import { bytes, num } from '../lib/format'
 
-/** Sankey de dos columnas (origen → destino) en SVG; el ancho del flujo es proporcional a los bytes. */
 export function FlowSankey({ rows }: { rows: FlowRow[] }) {
+  const { t } = useTranslation()
   const [hover, setHover] = useState<number | null>(null)
   const layout = useMemo(() => {
     const top = rows.slice(0, 18)
@@ -36,14 +37,14 @@ export function FlowSankey({ rows }: { rows: FlowRow[] }) {
   const W = 760, L = 150, R = W - 190
   return (
     <div style={{ overflowX: 'auto' }}>
-      <svg className="flow-svg" viewBox={`0 0 ${W} ${layout.H + 8}`} width="100%" style={{ minWidth: 560 }} role="img" aria-label="Flujos de tráfico desde equipos de origen hacia destinos, ordenados por volumen">
+      <svg className="flow-svg" viewBox={`0 0 ${W} ${layout.H + 8}`} width="100%" style={{ minWidth: 560 }} role="img" aria-label={t('dashboard.flowsTitle')}>
         {layout.links.map((l) => {
           const d = `M${L},${l.y0} C${(L + R) / 2},${l.y0} ${(L + R) / 2},${l.y1} ${R},${l.y1}`
           return (
             <path key={l.i} d={d} fill="none" stroke="var(--c-out)" strokeWidth={l.lh}
               opacity={hover === null ? 0.28 : hover === l.i ? 0.7 : 0.1}
               onMouseEnter={() => setHover(l.i)} onMouseLeave={() => setHover(null)}>
-              <title>{`${l.src_ip} → ${l.dst_ip}:${l.dst_port} · ${bytes(l.bytes)} · ${num(l.connections)} conexiones`}</title>
+              <title>{`${l.src_ip} → ${l.dst_ip}:${l.dst_port} · ${bytes(l.bytes)} · ${num(l.connections)} ${t('dashboard.connections').toLowerCase()}`}</title>
             </path>
           )
         })}

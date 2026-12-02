@@ -110,6 +110,15 @@ def extract_json(text: str) -> dict:
 
 
 def build_chat_model(s: LLMSettings):
+    if s.provider == "openai":
+        from app.services.llm.openai_client import OpenAIChatAdapter
+
+        return OpenAIChatAdapter(
+            model=s.model,
+            base_url=s.base_url or None,
+            temperature=s.temperature,
+            timeout_seconds=s.timeout_seconds,
+        )
     from langchain_ollama import ChatOllama
 
     return ChatOllama(

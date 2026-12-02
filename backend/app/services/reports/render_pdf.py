@@ -73,6 +73,8 @@ def render_pdf(data: ReportData, meta: ReportMeta) -> bytes:
 
     def chart_els(ch: Chart) -> list:
         png = render_png(ch)
+        if not png:
+            return [Paragraph(escape(ch.title), h2)] + interp_paras(ch)
         pw, ph = png_size(png)
         w = 17 * cm
         els = []

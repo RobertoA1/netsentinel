@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Literal
+
 from pydantic import BaseModel, Field
 
 from app.core.ports import DEFAULT_COMMON_PORTS
@@ -18,6 +20,7 @@ class DetectionSettings(BaseModel):
 
 
 class LLMSettings(BaseModel):
+    provider: Literal["ollama", "openai"] = "ollama"
     enabled: bool = True
     base_url: str = "http://ollama:11434"
     model: str = "llama3.2:3b"

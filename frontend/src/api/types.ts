@@ -15,7 +15,7 @@ export type ReportFormat = 'pdf' | 'docx' | 'xlsx'
 export type RangeKey = '1h' | '24h' | '7d' | '30d'
 export type ModuleCode =
   | 'dashboard' | 'logs' | 'findings' | 'alerts' | 'reports' | 'assets' | 'sources'
-  | 'lists' | 'ingestion' | 'detection' | 'llm' | 'users' | 'roles' | 'audit'
+  | 'lists' | 'ingestion' | 'detection' | 'llm' | 'assistant' | 'users' | 'roles' | 'audit'
 export type ActionCode = 'view' | 'create' | 'update' | 'delete' | 'export' | 'execute'
 
 export interface Page<T> { items: T[]; total: number; page: number; page_size: number }
@@ -155,6 +155,7 @@ export interface DetectionSettings {
   unusual_port_min_connections: number; internal_cidrs: string[]; detection_window_hours: number
 }
 export interface LlmSettings {
+  provider?: 'ollama' | 'openai'
   enabled: boolean; base_url: string; model: string; temperature: number
   timeout_seconds: number; noise_confidence_threshold: number
 }
@@ -170,5 +171,42 @@ export interface ReportHistoryItem {
   id: number; report_code: string; report_name: string; format: ReportFormat
   date_from: string; date_to: string; generated_by: string; generated_at: string; size_bytes: number
 }
-export interface Health { status: string; db: boolean; llm: boolean; version: string }
+export interface Health {
+  status: string; db: boolean; llm: boolean; version: string
+  llm_provider?: string; chatbot_ready?: boolean; chatbot_model?: string
+}
 export interface LoginResponse { access_token: string; refresh_token: string; token_type: string; user: UserMe }
+
+export interface ChatStatus {
+  configured: boolean
+  model: string
+  tts_model: string
+  stt_model: string
+  default_voice: string
+  voices: string[]
+}
+export interface ChatSession {
+  id: number
+  title: string
+  language: 'es' | 'en' | string
+  model: string
+  created_at: string
+  updated_at: string
+  message_count: number
+}
+export interface ChatMessage {
+  id: number
+  session_id: number
+  role: 'user' | 'assistant'
+  content: string
+  input_mode: 'text' | 'voice'
+  language: string
+  model: string | null
+  latency_ms: number | null
+  created_at: string
+}
+export interface ChatTurn {
+  session: ChatSession
+  user_message: ChatMessage
+  assistant_message: ChatMessage
+}

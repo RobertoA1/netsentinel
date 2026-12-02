@@ -115,6 +115,17 @@ export const api = {
     const filename = m ? decodeURIComponent((m[1] ?? m[2]).trim()) : 'reporte'
     return { blob: await res.blob(), filename }
   },
+  async downloadGet(path: string, params?: Params): Promise<{ blob: Blob; filename: string }> {
+    const res = await raw(path + qs(params), { method: 'GET' })
+    const cd = res.headers.get('Content-Disposition') ?? ''
+    const m = /filename\*=UTF-8''([^;]+)|filename="?([^";]+)"?/i.exec(cd)
+    const filename = m ? decodeURIComponent((m[1] ?? m[2]).trim()) : 'export'
+    return { blob: await res.blob(), filename }
+  },
+  async postBlob(path: string, b: unknown): Promise<Blob> {
+    const res = await raw(path, { method: 'POST', body: body(b) })
+    return res.blob()
+  },
 }
 
 /** Envío sin bloqueo para cierre de pestaña: keepalive. */

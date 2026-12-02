@@ -22,6 +22,7 @@ const Sources = lazy(() => import('./pages/Sources'))
 const Lists = lazy(() => import('./pages/Lists'))
 const Detection = lazy(() => import('./pages/Detection'))
 const Llm = lazy(() => import('./pages/Llm'))
+const Assistant = lazy(() => import('./pages/Assistant'))
 const Users = lazy(() => import('./pages/Users'))
 const Roles = lazy(() => import('./pages/Roles'))
 const Audit = lazy(() => import('./pages/Audit'))
@@ -63,6 +64,7 @@ export default function App() {
             <Route path="lists" element={guard('lists', <Lists />)} />
             <Route path="detection" element={guard('detection', <Detection />)} />
             <Route path="llm" element={guard('llm', <Llm />)} />
+            <Route path="assistant" element={guard('assistant', <Assistant />)} />
             <Route path="users" element={guard('users', <Users />)} />
             <Route path="roles" element={guard('roles', <Roles />)} />
             <Route path="audit" element={guard('audit', <Audit />)} />

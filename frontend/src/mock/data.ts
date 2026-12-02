@@ -21,6 +21,7 @@ export const MODULE_LIST = [
   { code: 'ingestion', label: 'Ingesta', actions: ['view', 'execute'] },
   { code: 'detection', label: 'Detección', actions: ['view', 'update'] },
   { code: 'llm', label: 'Motor IA', actions: ['view', 'update', 'execute'] },
+  { code: 'assistant', label: 'Chatbot IA', actions: ['view', 'execute'] },
   { code: 'users', label: 'Usuarios', actions: ['view', 'create', 'update', 'delete'] },
   { code: 'roles', label: 'Roles', actions: ['view', 'create', 'update', 'delete'] },
   { code: 'audit', label: 'Bitácora', actions: ['view', 'export'] },
@@ -37,10 +38,10 @@ const only = (mods: string[], acts?: string[]) => allPerms.filter((p) => { const
 export const roles: Role[] = [
   { id: 1, name: 'admin', description: 'Acceso total al sistema', is_system: true, permissions: allPerms, user_count: 1 },
   { id: 2, name: 'analyst', description: 'Opera hallazgos, alertas e ingesta', is_system: true, user_count: 1,
-    permissions: [...only(['dashboard', 'logs', 'findings', 'alerts', 'assets', 'sources', 'lists', 'ingestion', 'reports']), ...only(['findings'], ['update', 'execute']), 'alerts:update', 'ingestion:execute', 'reports:export', 'logs:export', 'lists:create', 'lists:delete', ...allPerms.filter((x) => x.startsWith('ml_') && x.endsWith(':view')), 'ml_inference:execute', 'ml_inference:export', 'ml_data:export', 'ml_evaluation:export', 'ml_explain:export'].filter((v, i, a) => a.indexOf(v) === i) },
+    permissions: [...only(['dashboard', 'logs', 'findings', 'alerts', 'assets', 'sources', 'lists', 'ingestion', 'reports', 'assistant']), ...only(['findings'], ['update', 'execute']), 'alerts:update', 'ingestion:execute', 'reports:export', 'logs:export', 'lists:create', 'lists:delete', ...allPerms.filter((x) => x.startsWith('ml_') && x.endsWith(':view')), 'ml_inference:execute', 'ml_inference:export', 'ml_data:export', 'ml_evaluation:export', 'ml_explain:export'].filter((v, i, a) => a.indexOf(v) === i) },
   { id: 3, name: 'auditor', description: 'Solo lectura, bitácora y reportes', is_system: true, user_count: 1,
-    permissions: [...allPerms.filter((p) => p.endsWith(':view') && !p.startsWith('users') && !p.startsWith('roles')), 'users:view', 'roles:view', 'audit:export', 'reports:export'] },
-  { id: 4, name: 'manager', description: 'Panel y reportes de gestión', is_system: true, user_count: 1, permissions: ['dashboard:view', 'reports:view', 'reports:export', 'ml_evaluation:view'] },
+    permissions: [...allPerms.filter((p) => p.endsWith(':view') && !p.startsWith('users') && !p.startsWith('roles')), 'users:view', 'roles:view', 'audit:export', 'reports:export', 'assistant:execute'] },
+  { id: 4, name: 'manager', description: 'Panel y reportes de gestión', is_system: true, user_count: 1, permissions: ['dashboard:view', 'reports:view', 'reports:export', 'ml_evaluation:view', 'assistant:view', 'assistant:execute'] },
 ]
 const roleRef = (id: number) => { const r = roles.find((x) => x.id === id)!; return { id: r.id, name: r.name, description: r.description } }
 const prof = (color: string, title: string, dept: string) => ({ job_title: title, department: dept, phone: '', avatar_color: color, theme: 'system' as const, language: 'es', timezone: 'America/Lima' })

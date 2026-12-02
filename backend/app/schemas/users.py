@@ -38,7 +38,7 @@ class ProfileIn(BaseModel):
     phone: str | None = None
     avatar_color: str | None = None
     theme: str | None = Field(None, pattern="^(light|dark|system)$")
-    language: str | None = None
+    language: str | None = Field(None, pattern="^(es|en)$")
     timezone: str | None = None
 
 

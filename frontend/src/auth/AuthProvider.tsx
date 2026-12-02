@@ -3,6 +3,8 @@ import { useQueryClient } from '@tanstack/react-query'
 import { api, tokens, setUnauthorizedHandler } from '../api/client'
 import type { LoginResponse, UserMe } from '../api/types'
 import { moduleAudit } from '../audit/tracker'
+import { useTheme } from '../lib/theme'
+import { applyLanguage } from '../i18n'
 
 interface AuthCtx {
   user: UserMe | null
@@ -17,8 +19,18 @@ const Ctx = createContext<AuthCtx | null>(null)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const qc = useQueryClient()
+  const { setPref } = useTheme()
   const [user, setUserState] = useState<UserMe | null>(null)
   const [loading, setLoading] = useState<boolean>(!!tokens.access)
+
+  const syncPrefs = useCallback((u: UserMe) => {
+    if (u.profile?.theme === 'light' || u.profile?.theme === 'dark' || u.profile?.theme === 'system') {
+      setPref(u.profile.theme, false)
+    }
+    if (u.profile?.language === 'es' || u.profile?.language === 'en') {
+      applyLanguage(u.profile.language, false)
+    }
+  }, [setPref])
 
   const clear = useCallback(() => {
     moduleAudit.reset()
@@ -31,16 +43,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!tokens.access) return
-    api.get<UserMe>('/auth/me').then(setUserState).catch(() => tokens.clear()).finally(() => setLoading(false))
-  }, [])
+    api.get<UserMe>('/auth/me')
+      .then((u) => { setUserState(u); syncPrefs(u) })
+      .catch(() => tokens.clear())
+      .finally(() => setLoading(false))
+  }, [syncPrefs])
 
   const login = useCallback(async (username: string, password: string) => {
     const r = await api.post<LoginResponse>('/auth/login', { username, password }, { auth: false })
     tokens.set(r.access_token, r.refresh_token)
     qc.clear()
     setUserState(r.user)
+    syncPrefs(r.user)
     return r.user
-  }, [qc])
+  }, [qc, syncPrefs])
 
   const logout = useCallback(async () => {
     moduleAudit.exit('logout')

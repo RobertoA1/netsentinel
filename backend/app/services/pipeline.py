@@ -159,9 +159,12 @@ def upsert_and_analyze(db: Session, cands: list[Candidate], window_hours: float,
     db.flush()
 
     if new_pairs:  # ML opcional (apagado por defecto): añade evidence["ml"], que el LLM recibe como contexto
-        from app.services.ml_inference import enrich_findings
+        try:
+            from app.services.ml_inference import enrich_findings
 
-        enrich_findings(db, [f for f, _ in new_pairs])
+            enrich_findings(db, [f for f, _ in new_pairs])
+        except ImportError:
+            pass
 
     new_pairs.sort(key=lambda p: -p[0].score)
     limit = llm_settings.max_findings_per_run

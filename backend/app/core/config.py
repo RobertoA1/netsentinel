@@ -1,6 +1,7 @@
 """Configuración de la aplicación (variables de entorno)."""
 from __future__ import annotations
 
+import os
 from functools import lru_cache
 
 from pydantic import field_validator
@@ -22,6 +23,15 @@ class Settings(BaseSettings):
     admin_email: str = "admin@netsentinel.local"
     ollama_base_url: str = "http://ollama:11434"
     ollama_model: str = "llama3.2:3b"
+    llm_provider: str = ""
+    openai_api_key: str = ""
+    openai_base_url: str = ""
+    openai_model: str = "gpt-6-luna"
+    openai_reasoning_effort: str = "low"
+    openai_tts_model: str = "gpt-4o-mini-tts"
+    openai_tts_voice: str = "nova"
+    openai_stt_model: str = "gpt-4o-mini-transcribe"
+    serverless: bool = False
     ingest_dir: str = "/data/ingest"
     dataset_dir: str = "/data/dataset"
     reports_dir: str = "/data/reports"
@@ -49,7 +59,13 @@ class Settings(BaseSettings):
 
     @property
     def cors_origin_list(self) -> list[str]:
-        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+        origins = [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+        vercel_url = os.environ.get("VERCEL_URL", "").strip()
+        if vercel_url:
+            url = vercel_url if vercel_url.startswith("http") else f"https://{vercel_url}"
+            if url not in origins:
+                origins.append(url)
+        return origins
 
     def require_secrets(self) -> None:
         missing = []

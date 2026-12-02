@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { X } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { useGet } from '../api/hooks'
-import type { FirewallLog, Page } from '../api/types'
+import type { FirewallLog, Page, Source } from '../api/types'
 import { useFilters } from '../lib/useFilters'
 import { PageHead, DataState, EmptyState, SkeletonRows } from '../ui/State'
 import { Button } from '../ui/Button'
@@ -11,10 +12,10 @@ import { Pagination } from '../ui/Pagination'
 import { Dialog } from '../ui/Dialog'
 import { ActionBadge } from '../ui/Badges'
 import { bytes, num, duration, useFmt } from '../lib/format'
-import { ACTION_LABEL, DIRECTION_LABEL, LOG_TYPE_LABEL } from '../lib/labels'
-import type { Source } from '../api/types'
+import { DIRECTIONS, LOG_ACTIONS, LOG_TYPES, tAction, tDirection, tLogType } from '../lib/labels'
 
 export default function Logs() {
+  const { t } = useTranslation()
   const F = useFilters({ range: '24h' })
   const fmt = useFmt()
   const [sel, setSel] = useState<number | null>(null)
@@ -28,30 +29,30 @@ export default function Logs() {
 
   return (
     <div className="page">
-      <PageHead title="Registros" desc="Eventos de firewall, IDS y flujos ingeridos. Filtre para encontrar una conexión concreta." />
+      <PageHead title={t('logs.title')} desc={t('logs.desc')} />
       <section className="panel">
-        <div className="filters" role="search" aria-label="Filtros de registros">
-          <TextField label="Texto" className="wide" value={v.q || ''} onChange={sf('q')} placeholder="IP, firma, categoría…" />
-          <TextField label="IP origen" mono value={v.src_ip || ''} onChange={sf('src_ip')} />
-          <TextField label="IP destino" mono value={v.dst_ip || ''} onChange={sf('dst_ip')} />
-          <TextField label="Puerto destino" className="narrow" inputMode="numeric" value={v.dst_port || ''} onChange={sf('dst_port')} />
-          <SelectField label="Protocolo" className="narrow" value={v.proto || ''} onChange={sf('proto')} placeholder="Todos" options={['tcp', 'udp', 'icmp'].map((x) => ({ value: x, label: x.toUpperCase() }))} />
-          <SelectField label="Acción" value={v.action || ''} onChange={sf('action')} placeholder="Todas" options={Object.entries(ACTION_LABEL).map(([value, label]) => ({ value, label }))} />
-          <SelectField label="Tipo" value={v.log_type || ''} onChange={sf('log_type')} placeholder="Todos" options={Object.entries(LOG_TYPE_LABEL).map(([value, label]) => ({ value, label }))} />
-          <SelectField label="Dirección" value={v.direction || ''} onChange={sf('direction')} placeholder="Todas" options={Object.entries(DIRECTION_LABEL).map(([value, label]) => ({ value, label }))} />
-          {srcList.length > 0 && <SelectField label="Fuente" value={v.source_id || ''} onChange={sf('source_id')} placeholder="Todas" options={srcList.map((s) => ({ value: s.id, label: s.name }))} />}
+        <div className="filters" role="search" aria-label={t('logs.filtersAria')}>
+          <TextField label={t('logs.text')} className="wide" value={v.q || ''} onChange={sf('q')} placeholder={t('logs.textPh')} />
+          <TextField label={t('logs.srcIp')} mono value={v.src_ip || ''} onChange={sf('src_ip')} />
+          <TextField label={t('logs.dstIp')} mono value={v.dst_ip || ''} onChange={sf('dst_ip')} />
+          <TextField label={t('logs.dstPort')} className="narrow" inputMode="numeric" value={v.dst_port || ''} onChange={sf('dst_port')} />
+          <SelectField label={t('logs.proto')} className="narrow" value={v.proto || ''} onChange={sf('proto')} placeholder={t('common.all')} options={['tcp', 'udp', 'icmp'].map((x) => ({ value: x, label: x.toUpperCase() }))} />
+          <SelectField label={t('logs.action')} value={v.action || ''} onChange={sf('action')} placeholder={t('common.allF')} options={LOG_ACTIONS.map((value) => ({ value, label: tAction(value) }))} />
+          <SelectField label={t('common.type')} value={v.log_type || ''} onChange={sf('log_type')} placeholder={t('common.all')} options={LOG_TYPES.map((value) => ({ value, label: tLogType(value) }))} />
+          <SelectField label={t('logs.direction')} value={v.direction || ''} onChange={sf('direction')} placeholder={t('common.allF')} options={DIRECTIONS.map((value) => ({ value, label: tDirection(value) }))} />
+          {srcList.length > 0 && <SelectField label={t('logs.source')} value={v.source_id || ''} onChange={sf('source_id')} placeholder={t('common.allF')} options={srcList.map((s) => ({ value: s.id, label: s.name }))} />}
           <TimeFilter values={v} set={F.set} />
-          {active && <Button variant="ghost" onClick={() => F.set({ q: null, src_ip: null, dst_ip: null, dst_port: null, proto: null, action: null, log_type: null, direction: null, source_id: null, from: null, to: null })}><X size={15} /> Limpiar</Button>}
+          {active && <Button variant="ghost" onClick={() => F.set({ q: null, src_ip: null, dst_ip: null, dst_port: null, proto: null, action: null, log_type: null, direction: null, source_id: null, from: null, to: null })}><X size={15} /> {t('common.clear')}</Button>}
         </div>
         <DataState q={q} skeleton={<SkeletonRows rows={10} h={20} />} isEmpty={(d) => d.items.length === 0}
-          empty={<EmptyState title="Ningún registro coincide">{active ? 'Pruebe quitando algún filtro o ampliando el rango.' : 'Aún no se han ingerido registros.'}</EmptyState>}>
+          empty={<EmptyState title={t('logs.emptyTitle')}>{active ? t('logs.emptyFiltered') : t('logs.emptyNone')}</EmptyState>}>
           {(d) => (
             <>
               <div className="table-wrap">
                 <table className="t">
                   <thead><tr>
-                    <th>Fecha</th><th>Acción</th><th>Origen</th><th>Destino</th><th>Proto</th><th>Dirección</th>
-                    <th className="num">Salida</th><th className="num">Entrada</th><th>Detalle</th>
+                    <th>{t('common.date')}</th><th>{t('logs.action')}</th><th>{t('findings.origin')}</th><th>{t('findings.destination')}</th><th>Proto</th><th>{t('logs.direction')}</th>
+                    <th className="num">{t('dashboard.outbound')}</th><th className="num">{t('dashboard.inbound')}</th><th>{t('logs.colDetail')}</th>
                   </tr></thead>
                   <tbody>
                     {d.items.map((l) => (
@@ -61,12 +62,12 @@ export default function Logs() {
                         <td className="mono nowrap">{l.src_ip}{l.src_port ? `:${l.src_port}` : ''}</td>
                         <td className="mono nowrap">{l.dst_ip}{l.dst_port ? `:${l.dst_port}` : ''}</td>
                         <td>{l.proto?.toUpperCase()}</td>
-                        <td>{DIRECTION_LABEL[l.direction]}</td>
+                        <td>{tDirection(l.direction)}</td>
                         <td className="num">{bytes(l.bytes_out)}</td>
                         <td className="num">{bytes(l.bytes_in)}</td>
                         <td className="truncate" style={{ maxWidth: 240 }}>
-                          <button className="btn sm ghost" onClick={(e) => { e.stopPropagation(); setSel(l.id) }} aria-label={`Ver detalle del registro ${l.id}`}>
-                            {l.signature || LOG_TYPE_LABEL[l.log_type]}
+                          <button className="btn sm ghost" onClick={(e) => { e.stopPropagation(); setSel(l.id) }}>
+                            {l.signature || tLogType(l.log_type)}
                           </button>
                         </td>
                       </tr>
@@ -85,28 +86,29 @@ export default function Logs() {
 }
 
 export function LogDrawer({ log, onClose }: { log: FirewallLog | undefined; onClose: () => void }) {
+  const { t } = useTranslation()
   const fmt = useFmt()
   return (
-    <Dialog open={!!log} onClose={onClose} title="Detalle del registro" drawer>
+    <Dialog open={!!log} onClose={onClose} title={t('logs.drawerTitle')} drawer>
       {log && (
         <div className="stack">
           <dl className="dl">
-            <dt>Fecha</dt><dd>{fmt.dt(log.ts)}</dd>
-            <dt>Fuente</dt><dd>{log.source_name} · {LOG_TYPE_LABEL[log.log_type]}</dd>
-            <dt>Acción</dt><dd><ActionBadge action={log.action} /></dd>
-            <dt>Origen</dt><dd className="mono">{log.src_ip}{log.src_port ? `:${log.src_port}` : ''}</dd>
-            <dt>Destino</dt><dd className="mono">{log.dst_ip}{log.dst_port ? `:${log.dst_port}` : ''}</dd>
-            <dt>Protocolo</dt><dd>{log.proto?.toUpperCase()}</dd>
-            <dt>Dirección</dt><dd>{DIRECTION_LABEL[log.direction]}</dd>
-            <dt>Bytes</dt><dd>{bytes(log.bytes_out)} salida · {bytes(log.bytes_in)} entrada</dd>
-            <dt>Paquetes</dt><dd>{num(log.packets)}</dd>
-            <dt>Duración</dt><dd>{duration(log.duration)}</dd>
-            {log.signature && <><dt>Firma IDS</dt><dd>{log.signature} <span className="muted">(#{log.signature_id})</span></dd></>}
-            {log.category && <><dt>Categoría</dt><dd>{log.category}</dd></>}
-            {log.label && <><dt>Etiqueta</dt><dd>{log.label}</dd></>}
+            <dt>{t('common.date')}</dt><dd>{fmt.dt(log.ts)}</dd>
+            <dt>{t('logs.source')}</dt><dd>{log.source_name} · {tLogType(log.log_type)}</dd>
+            <dt>{t('logs.action')}</dt><dd><ActionBadge action={log.action} /></dd>
+            <dt>{t('findings.origin')}</dt><dd className="mono">{log.src_ip}{log.src_port ? `:${log.src_port}` : ''}</dd>
+            <dt>{t('findings.destination')}</dt><dd className="mono">{log.dst_ip}{log.dst_port ? `:${log.dst_port}` : ''}</dd>
+            <dt>{t('logs.proto')}</dt><dd>{log.proto?.toUpperCase()}</dd>
+            <dt>{t('logs.direction')}</dt><dd>{tDirection(log.direction)}</dd>
+            <dt>Bytes</dt><dd>{t('logs.bytesDetail', { out: bytes(log.bytes_out), in: bytes(log.bytes_in) })}</dd>
+            <dt>{t('logs.packets')}</dt><dd>{num(log.packets)}</dd>
+            <dt>{t('logs.duration')}</dt><dd>{duration(log.duration)}</dd>
+            {log.signature && <><dt>{t('logs.idsSig')}</dt><dd>{log.signature} <span className="muted">(#{log.signature_id})</span></dd></>}
+            {log.category && <><dt>{t('logs.category')}</dt><dd>{log.category}</dd></>}
+            {log.label && <><dt>{t('logs.label')}</dt><dd>{log.label}</dd></>}
           </dl>
           <div>
-            <h3 style={{ marginBottom: 6 }}>Registro original</h3>
+            <h3 style={{ marginBottom: 6 }}>{t('logs.rawLog')}</h3>
             <pre className="mono-block" tabIndex={0}>{JSON.stringify(log.raw, null, 2)}</pre>
           </div>
         </div>
@@ -114,4 +116,3 @@ export function LogDrawer({ log, onClose }: { log: FirewallLog | undefined; onCl
     </Dialog>
   )
 }
-

@@ -1,5 +1,6 @@
+import { useTranslation } from 'react-i18next'
 import type { RangeKey } from '../api/types'
-import { RANGE_LABEL } from '../lib/labels'
+import { tRange } from '../lib/labels'
 
 export function Segmented<T extends string>({ value, onChange, options, label }: { value: T; onChange: (v: T) => void; options: { value: T; label: string }[]; label: string }) {
   return (
@@ -11,8 +12,9 @@ export function Segmented<T extends string>({ value, onChange, options, label }:
   )
 }
 export function RangeSelect({ value, onChange }: { value: RangeKey; onChange: (v: RangeKey) => void }) {
+  const { t } = useTranslation()
   const opts = (['1h', '24h', '7d', '30d'] as RangeKey[]).map((v) => ({ value: v, label: v === '1h' ? '1 h' : v === '24h' ? '24 h' : v === '7d' ? '7 d' : '30 d' }))
-  return <Segmented label={`Rango de tiempo: ${RANGE_LABEL[value]}`} value={value} onChange={onChange} options={opts} />
+  return <Segmented label={t('common.timeRangeAria', { label: tRange(value) })} value={value} onChange={onChange} options={opts} />
 }
 export function Tabs<T extends string>({ value, onChange, tabs }: { value: T; onChange: (v: T) => void; tabs: { value: T; label: string }[] }) {
   return (

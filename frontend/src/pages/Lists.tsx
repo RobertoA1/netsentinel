@@ -1,41 +1,45 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { CrudPage } from '../ui/CrudPage'
 import type { ListEntry } from '../api/types'
 import { useFmt } from '../lib/format'
 import { Segmented } from '../ui/Controls'
 
-const KIND = { ip: 'IP', cidr: 'Red (CIDR)', port: 'Puerto', domain: 'Dominio' }
+const KIND_KEYS = ['ip', 'cidr', 'port', 'domain'] as const
 const IP = /^(\d{1,3}\.){3}\d{1,3}$/
-const validate = (v: string, f: Record<string, any>) => {
-  const x = String(v).trim()
-  if (f.kind === 'ip') return IP.test(x) || x.includes(':') ? null : 'Ingrese una IP válida.'
-  if (f.kind === 'cidr') return /^(\d{1,3}\.){3}\d{1,3}\/\d{1,2}$/.test(x) ? null : 'Use el formato 10.0.0.0/8.'
-  if (f.kind === 'port') return /^\d+$/.test(x) && +x <= 65535 ? null : 'Ingrese un puerto entre 0 y 65535.'
-  return /^[a-z0-9.-]+\.[a-z]{2,}$/i.test(x) ? null : 'Ingrese un dominio válido, por ejemplo ejemplo.com.'
-}
 
 export default function Lists() {
+  const { t } = useTranslation()
   const fmt = useFmt()
-  const [t, setT] = useState<'allow' | 'deny'>('deny')
+  const [lt, setLt] = useState<'allow' | 'deny'>('deny')
+
+  const validate = (v: string, f: Record<string, any>) => {
+    const x = String(v).trim()
+    if (f.kind === 'ip') return IP.test(x) || x.includes(':') ? null : t('lists.badIp')
+    if (f.kind === 'cidr') return /^(\d{1,3}\.){3}\d{1,3}\/\d{1,2}$/.test(x) ? null : t('lists.badCidr')
+    if (f.kind === 'port') return /^\d+$/.test(x) && +x <= 65535 ? null : t('lists.badPort')
+    return /^[a-z0-9.-]+\.[a-z]{2,}$/i.test(x) ? null : t('lists.badDomain')
+  }
+
   return (
     <CrudPage<ListEntry>
-      key={t}
-      module="lists" path="/lists" paginated searchable noun="entrada" nounPlural="entradas" title="Listas blanca y negra" editable={false}
-      desc="La lista negra marca destinos conocidos como maliciosos; la blanca evita falsos positivos con destinos de confianza."
-      emptyHelp={t === 'deny' ? 'Agregue IP, redes o dominios que nunca deberían recibir tráfico.' : 'Agregue destinos de confianza (por ejemplo, su proveedor de nube).'}
-      queryParams={{ list_type: t }}
-      extraHeader={<Segmented label="Tipo de lista" value={t} onChange={setT} options={[{ value: 'deny', label: 'Lista negra' }, { value: 'allow', label: 'Lista blanca' }]} />}
-      blank={{ list_type: t, kind: 'ip', value: '', note: '' }}
+      key={lt}
+      module="lists" path="/lists" paginated searchable noun={t('lists.noun')} nounPlural={t('lists.nounPlural')} title={t('lists.title')} editable={false}
+      desc={t('lists.desc')}
+      emptyHelp={lt === 'deny' ? t('lists.emptyDeny') : t('lists.emptyAllow')}
+      queryParams={{ list_type: lt }}
+      extraHeader={<Segmented label={t('lists.listTypeLabel')} value={lt} onChange={setLt} options={[{ value: 'deny', label: t('lists.deny') }, { value: 'allow', label: t('lists.allow') }]} />}
+      blank={{ list_type: lt, kind: 'ip', value: '', note: '' }}
       columns={[
-        { header: 'Tipo de dato', cell: (e) => KIND[e.kind] },
-        { header: 'Valor', cell: (e) => <span className="mono cell-main">{e.value}</span> },
-        { header: 'Nota', cell: (e) => e.note || <span className="muted">—</span> },
-        { header: 'Agregada', cell: (e) => fmt.dt(e.created_at) },
+        { header: t('lists.colKind'), cell: (e) => t(`lists.kind.${e.kind}`) },
+        { header: t('lists.colValue'), cell: (e) => <span className="mono cell-main">{e.value}</span> },
+        { header: t('lists.colNote'), cell: (e) => e.note || <span className="muted">—</span> },
+        { header: t('lists.colAdded'), cell: (e) => fmt.dt(e.created_at) },
       ]}
       fields={[
-        { key: 'kind', label: 'Tipo de dato', type: 'select', required: true, options: Object.entries(KIND).map(([value, label]) => ({ value, label })) },
-        { key: 'value', label: 'Valor', required: true, mono: true, validate },
-        { key: 'note', label: 'Nota', full: true, help: 'Para qué está en la lista o quién la pidió.' },
+        { key: 'kind', label: t('lists.colKind'), type: 'select', required: true, options: KIND_KEYS.map((value) => ({ value, label: t(`lists.kind.${value}`) })) },
+        { key: 'value', label: t('lists.colValue'), required: true, mono: true, validate },
+        { key: 'note', label: t('lists.colNote'), full: true, help: t('lists.noteHelp') },
       ]}
     />
   )

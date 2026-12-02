@@ -10,13 +10,52 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app import __version__
-from app.api.routers import (alerts, audit, auth, catalog, dashboard, findings, ingest, logs, reports, settings,
-                             ml_data, ml_evaluation, ml_explain, ml_figures, ml_inference, ml_optuna, ml_training,
-                             system, users)
+from app.api.routers import (
+    alerts,
+    audit,
+    auth,
+    catalog,
+    chat,
+    dashboard,
+    findings,
+    ingest,
+    logs,
+    reports,
+    settings,
+    system,
+    users,
+)
 from app.core.config import get_strict_settings
 
 API_PREFIX = "/api/v1"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+log = logging.getLogger("netsentinel")
+
+
+def _load_ml_routers() -> list:
+    try:
+        from app.api.routers import (
+            ml_data,
+            ml_evaluation,
+            ml_explain,
+            ml_figures,
+            ml_inference,
+            ml_optuna,
+            ml_training,
+        )
+
+        return [
+            ml_data.router,
+            ml_training.router,
+            ml_evaluation.router,
+            ml_explain.router,
+            ml_inference.router,
+            ml_optuna.router,
+            ml_figures.router,
+        ]
+    except ImportError as exc:
+        log.info("ML Lab routers skipped (optional ML dependencies not installed): %s", exc)
+        return []
 
 
 def create_app() -> FastAPI:
@@ -40,10 +79,12 @@ def create_app() -> FastAPI:
             msgs.append(f"{loc}: {e['msg']}" if loc else e["msg"])
         return JSONResponse({"detail": "Datos inválidos: " + "; ".join(msgs)}, status_code=422)
 
-    for r in (system.router, auth.router, users.router, audit.router, dashboard.router, logs.router,
-              findings.router, alerts.router, ingest.router, catalog.router, settings.router, reports.router,
-              ml_data.router, ml_training.router, ml_evaluation.router, ml_explain.router, ml_inference.router,
-              ml_optuna.router, ml_figures.router):
+    core_routers = [
+        system.router, auth.router, users.router, audit.router, dashboard.router, logs.router,
+        findings.router, alerts.router, ingest.router, catalog.router, settings.router, reports.router,
+        chat.router,
+    ]
+    for r in (*core_routers, *_load_ml_routers()):
         app.include_router(r, prefix=API_PREFIX)
     return app
 

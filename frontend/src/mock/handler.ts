@@ -27,7 +27,9 @@ function page<T>(items: T[], p: URLSearchParams) {
 const has = (s: string | null | undefined, q: string) => (s ?? '').toLowerCase().includes(q.toLowerCase())
 
 let detection: DetectionSettings = { beacon_min_connections: 10, beacon_max_cv: 0.25, beacon_min_score: 60, exfil_zscore: 3, exfil_min_bytes: 52428800, common_ports: [53, 80, 123, 443, 22, 25, 993], unusual_port_min_connections: 3, internal_cidrs: ['10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16'], detection_window_hours: 24 }
-let llm: LlmSettings = { enabled: true, base_url: 'http://ollama:11434', model: 'llama3.2:3b', temperature: 0.1, timeout_seconds: 60, noise_confidence_threshold: 0.7 }
+let llm: LlmSettings = { provider: 'openai', enabled: true, base_url: 'https://api.openai.com/v1', model: 'gpt-6-luna', temperature: 0.1, timeout_seconds: 60, noise_confidence_threshold: 0.7 }
+const chatSessions: any[] = []
+const chatMessages: any[] = []
 let retention: RetentionSettings = { logs_days: 90, findings_days: 365, audit_days: 730 }
 const history: any[] = [{ id: 1, report_code: 'mg_executive_summary', report_name: 'Resumen ejecutivo', format: 'pdf', date_from: new Date(NOW - 30 * 864e5).toISOString(), date_to: new Date(NOW).toISOString(), generated_by: 'Carla Huamán', generated_at: new Date(NOW - 2 * 864e5).toISOString(), size_bytes: 184_320 }]
 
@@ -67,7 +69,7 @@ export async function mockFetch(input: RequestInfo | URL, init: RequestInit = {}
   if (typeof init.body === 'string') { try { body = JSON.parse(init.body) } catch { /* nada */ } }
   await wait(path.startsWith('/audit/') || path === '/alerts/unread-count' ? 20 : 120 + Math.random() * 120)
 
-  if (path === '/health') return json({ status: 'ok', db: true, llm: true, version: '1.0.0-mock' })
+  if (path === '/health') return json({ status: 'ok', db: true, llm: true, llm_provider: llm.provider ?? 'openai', chatbot_ready: true, chatbot_model: 'gpt-6-luna', version: '1.0.0-mock' })
   if (path === '/auth/login') {
     const u = users.find((x) => x.username === body.username)
     if (!u || u.password !== body.password) { pushEvent(null, 'login_failed', `Intento de inicio fallido para "${body.username}"`, null, { username: body.username }); return err(401, 'Usuario o contraseña incorrectos.') }
@@ -82,7 +84,7 @@ export async function mockFetch(input: RequestInfo | URL, init: RequestInit = {}
   const perms = new Set(roles.find((r) => r.id === user.role.id)!.permissions)
   const need = (perm: string) => (perms.has(perm) ? null : err(403, 'No tiene permiso para esta acción.'))
   const mod = path.split('/')[1]
-  const MODMAP: Record<string, string> = { dashboard: 'dashboard', logs: 'logs', findings: 'findings', alerts: 'alerts', 'alert-rules': 'alerts', reports: 'reports', assets: 'assets', sources: 'sources', lists: 'lists', ingest: 'ingestion', detect: 'ingestion', ml: '', users: 'users', roles: 'roles', audit: 'audit' }
+  const MODMAP: Record<string, string> = { dashboard: 'dashboard', logs: 'logs', findings: 'findings', alerts: 'alerts', 'alert-rules': 'alerts', reports: 'reports', assets: 'assets', sources: 'sources', lists: 'lists', ingest: 'ingestion', detect: 'ingestion', chat: '', ml: '', users: 'users', roles: 'roles', audit: 'audit' }
   const act = method === 'GET' ? 'view' : method === 'DELETE' ? 'delete' : method === 'POST' && ['generate', 'run', 'upload', 'dataset', 'reanalyze', 'test'].some((k) => path.endsWith(k)) ? (path.startsWith('/reports') ? 'export' : 'execute') : method === 'POST' ? (mod === 'findings' || path.includes('/ack') ? 'update' : 'create') : 'update'
   if (!['auth', 'health', 'audit', 'permissions'].includes(mod) && MODMAP[mod] && !(path === '/alerts/unread-count') && !(mod === 'users' && method === 'GET' && perms.has('audit:view')) && !(mod === 'roles' && method === 'GET' && (perms.has('users:view') || perms.has('audit:view')))) {
     const d = need(`${MODMAP[mod]}:${act}`); if (d) return d
@@ -96,7 +98,13 @@ export async function mockFetch(input: RequestInfo | URL, init: RequestInit = {}
     sessions.filter((s) => s.user_id === user.id && !s.exited_at).forEach((s) => closeSession(s, 'logout'))
     pushEvent(user, 'logout', `${user.username} cerró sesión`); return json(null, 204)
   }
-  if (path === '/auth/me/profile') { const { full_name, email, ...pr } = body; Object.assign(user, { full_name, email }); user.profile = { ...user.profile, ...pr }; return json(userMe(user)) }
+  if (path === '/auth/me/profile') {
+    const { full_name, email, ...pr } = body
+    if (full_name !== undefined) user.full_name = full_name
+    if (email !== undefined) user.email = email
+    user.profile = { ...user.profile, ...pr }
+    return json(userMe(user))
+  }
   if (path === '/auth/me/password') { if (body.current_password !== user.password) return err(400, 'La contraseña actual no es correcta.'); user.password = body.new_password; user.must_change_password = false; return json(null, 204) }
 
   // ----- bitácora
@@ -110,8 +118,46 @@ export async function mockFetch(input: RequestInfo | URL, init: RequestInit = {}
     if (s && !s.exited_at) { closeSession(s, body.reason ?? 'navigation'); pushEvent(user, 'module_exit', `Salió del módulo ${s.module}`, s.module) }
     return json(null, 204)
   }
+  if (mod === 'chat') {
+    if (path === '/chat/status') return json({ configured: true, model: 'gpt-6-luna', tts_model: 'gpt-4o-mini-tts', stt_model: 'gpt-4o-mini-transcribe', default_voice: 'nova', voices: ['nova', 'alloy', 'coral', 'echo', 'onyx', 'shimmer'] })
+    if (path === '/chat/sessions' && method === 'GET') return json(chatSessions.filter((s) => s.user_id === user.id))
+    const mm = /^\/chat\/sessions\/(\d+)(\/messages)?$/.exec(path)
+    if (mm) {
+      const sid = +mm[1]
+      if (mm[2]) return json(chatMessages.filter((x) => x.session_id === sid))
+      if (method === 'DELETE') {
+        const idx = chatSessions.findIndex((s) => s.id === sid && s.user_id === user.id)
+        if (idx >= 0) chatSessions.splice(idx, 1)
+        return json(null, 204)
+      }
+    }
+    if (path === '/chat/message' && method === 'POST') {
+      await wait(450)
+      let sess = body.session_id ? chatSessions.find((s) => s.id === body.session_id) : null
+      if (!sess) {
+        sess = { id: chatSessions.length + 1, user_id: user.id, title: String(body.message).slice(0, 60), language: body.language || 'es', model: 'gpt-6-luna', created_at: new Date().toISOString(), updated_at: new Date().toISOString(), message_count: 0 }
+        chatSessions.unshift(sess)
+      }
+      const um = { id: chatMessages.length + 1, session_id: sess.id, role: 'user', content: body.message, input_mode: body.input_mode || 'text', language: body.language || 'es', model: null, latency_ms: null, created_at: new Date().toISOString() }
+      const reply = body.language === 'en'
+        ? `**[Mock gpt-6-luna]** I analyzed your current NetSentinel telemetry: there are **${findings.filter((f) => !f.is_noise).length}** active findings and **${alerts.filter((a) => !a.acknowledged_at).length}** unacknowledged alerts.`
+        : `**[Mock gpt-6-luna]** Analicé la telemetría actual de NetSentinel: existen **${findings.filter((f) => !f.is_noise).length}** hallazgos relevantes y **${alerts.filter((a) => !a.acknowledged_at).length}** alertas sin acusar.`
+      const am = { id: chatMessages.length + 2, session_id: sess.id, role: 'assistant', content: reply, input_mode: body.input_mode || 'text', language: body.language || 'es', model: 'gpt-6-luna', latency_ms: 420, created_at: new Date().toISOString() }
+      chatMessages.push(um, am)
+      sess.message_count += 2
+      pushEvent(user, 'execute', `Consulta al chatbot IA (${body.input_mode || 'text'}, ${body.language || 'es'}) con gpt-6-luna`, 'assistant')
+      return json({ session: sess, user_message: um, assistant_message: am })
+    }
+    if (path === '/chat/tts') return err(503, 'Mock mode uses browser speechSynthesis')
+  }
+
   if (mod === 'audit') {
     const d = need('audit:view'); if (d) return d
+    if (path === '/audit/export') {
+      const fmt = p.get('format') || 'csv'
+      const content = fmt === 'json' ? JSON.stringify(auditEvents, null, 2) : 'id,ts,username,event_type,module,description\n' + auditEvents.map((e) => `${e.id},${e.ts},${e.username},${e.event_type},${e.module ?? ''},"${e.description.replace(/"/g, '""')}"`).join('\n')
+      return new Response(content, { status: 200, headers: { 'Content-Type': fmt === 'json' ? 'application/json' : 'text/csv', 'Content-Disposition': `attachment; filename="netsentinel_audit_events.${fmt}"` } })
+    }
     if (path === '/audit/events') {
       let it = inRange(auditEvents, (e) => e.ts, p)
       if (p.get('user_id')) it = it.filter((e) => e.user_id === +p.get('user_id')!)

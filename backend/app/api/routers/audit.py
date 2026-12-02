@@ -1,10 +1,15 @@
 from __future__ import annotations
 
+import csv
+import io
+import json
+from typing import Literal
+
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from app.core.deps import authenticated, Principal, require
+from app.core.deps import AuditCtx, Principal, audited, authenticated, require
 from app.core.pagination import PageParams, page_params, paginate
 from app.core.permissions import MODULE_CODES
 from app.core.timerange import TimeRange, list_range
@@ -97,3 +102,62 @@ def summary(tr: TimeRange = Depends(list_range), db: Session = Depends(get_db), 
     es = _time_filter(select(AuditEvent.event_type, func.count()).group_by(AuditEvent.event_type), AuditEvent.ts, tr)
     by_type = [ByEventType(event_type=t, count=c) for t, c in db.execute(es.order_by(func.count().desc())).all()]
     return AuditSummary(by_module=by_module, by_user=by_user, by_event_type=by_type)
+
+
+@router.get("/export")
+def export_events(
+    format: Literal["csv", "json"] = "csv",
+    user_id: int | None = None,
+    event_type: str | None = None,
+    module: str | None = None,
+    q: str | None = None,
+    tr: TimeRange = Depends(list_range),
+    db: Session = Depends(get_db),
+    _=Depends(require("audit:export")),
+    audit: AuditCtx = Depends(audited("export", "audit", "audit_events")),
+):
+    stmt = _time_filter(select(AuditEvent), AuditEvent.ts, tr)
+    if user_id is not None:
+        stmt = stmt.where(AuditEvent.user_id == user_id)
+    if event_type:
+        stmt = stmt.where(AuditEvent.event_type == event_type)
+    if module:
+        stmt = stmt.where(AuditEvent.module == module)
+    if q:
+        like = f"%{q.lower()}%"
+        stmt = stmt.where(or_(func.lower(AuditEvent.description).like(like),
+                              func.lower(func.coalesce(AuditEvent.username, "")).like(like),
+                              func.lower(func.coalesce(AuditEvent.entity, "")).like(like)))
+    rows = db.execute(stmt.order_by(AuditEvent.ts.desc()).limit(10_000)).scalars().all()
+    audit.set(None, f"Exportó {len(rows)} eventos de bitácora ({format.upper()})",
+              {"format": format, "count": len(rows), "module": module, "event_type": event_type})
+
+    if format == "json":
+        payload = [AuditEventOut.model_validate(r).model_dump(mode="json") for r in rows]
+        return Response(
+            content=json.dumps(payload, ensure_ascii=False, indent=2),
+            media_type="application/json; charset=utf-8",
+            headers={"Content-Disposition": 'attachment; filename="netsentinel_audit_events.json"'},
+        )
+
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(["id", "ts", "username", "event_type", "module", "entity", "entity_id", "description", "ip", "details"])
+    for r in rows:
+        writer.writerow([
+            r.id,
+            r.ts.isoformat() if r.ts else "",
+            r.username or "",
+            r.event_type,
+            r.module or "",
+            r.entity or "",
+            r.entity_id or "",
+            r.description,
+            r.ip or "",
+            json.dumps(r.details or {}, ensure_ascii=False),
+        ])
+    return Response(
+        content="\ufeff" + buf.getvalue(),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="netsentinel_audit_events.csv"'},
+    )

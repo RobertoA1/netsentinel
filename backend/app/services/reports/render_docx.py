@@ -76,7 +76,9 @@ def render_docx(data: ReportData, meta: ReportMeta) -> bytes:
     def add_chart(ch: Chart) -> None:
         if ch.spec is not None:
             doc.add_heading(ch.title, level=2)
-        doc.add_paragraph().add_run().add_picture(io.BytesIO(render_png(ch)), width=Cm(17))
+        png = render_png(ch)
+        if png:
+            doc.add_paragraph().add_run().add_picture(io.BytesIO(png), width=Cm(17))
         interp(ch)
 
     def add_table(tb: Table, page_break: bool) -> None:

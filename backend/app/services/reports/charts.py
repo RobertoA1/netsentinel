@@ -2,12 +2,7 @@ from __future__ import annotations
 
 import io
 
-import matplotlib
-
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-
-from app.services.reports.model import Chart  # noqa: E402
+from app.services.reports.model import Chart
 
 REPORT_DPI = 600  # todas las figuras de reportes se rasterizan a 600 DPI (7 x 3,2 in -> 4200 x 1920 px)
 PALETTE = ["#2563eb", "#dc2626", "#16a34a", "#d97706", "#7c3aed", "#0891b2", "#be185d"]
@@ -21,9 +16,19 @@ def png_size(png: bytes) -> tuple[int, int]:
 
 def render_png(chart: Chart, width: float = 7.0, height: float = 3.2, dpi: int = REPORT_DPI) -> bytes:
     if chart.spec is not None:
-        from app.ml.figures import render
+        try:
+            from app.ml.figures import render
 
-        return render(chart.spec, "png", dpi, width)
+            return render(chart.spec, "png", dpi, width)
+        except ImportError:
+            return b""
+    try:
+        import matplotlib
+
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+    except ImportError:
+        return b""
     fig, ax = plt.subplots(figsize=(width, height), dpi=dpi)
     labels = [str(x)[:22] for x in chart.labels]
     try:
