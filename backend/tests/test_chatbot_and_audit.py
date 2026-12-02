@@ -109,3 +109,63 @@ def test_audit_export_csv_and_json(app_client, admin_headers, make_user):
     # Analista no tiene audit:export
     analyst = make_user("sin_export_audit", "analyst")
     assert app_client.get(f"{API}/audit/export?format=csv", headers=analyst).status_code == 403
+
+
+
+def test_serverless_bundled_demo_dataset(app_client, admin_headers, monkeypatch, tmp_path):
+    """En producción serverless (Vercel), si DATASET_DIR está vacío, usa el dataset demo empaquetado."""
+    from sqlalchemy import delete, func, select
+
+    from app.core.config import get_settings
+    from app.db.session import new_session
+    from app.models import Alert, Finding, FirewallLog, IngestRun
+    from app.services import settings_service
+
+    empty_dir = tmp_path / "empty_dataset"
+    empty_dir.mkdir()
+    monkeypatch.setenv("DATASET_DIR", str(empty_dir))
+    monkeypatch.setenv("SERVERLESS", "true")
+    get_settings.cache_clear()
+
+    db = new_session()
+    try:
+        max_log = db.execute(select(func.coalesce(func.max(FirewallLog.id), 0))).scalar_one()
+        max_finding = db.execute(select(func.coalesce(func.max(Finding.id), 0))).scalar_one()
+        max_alert = db.execute(select(func.coalesce(func.max(Alert.id), 0))).scalar_one()
+        max_run = db.execute(select(func.coalesce(func.max(IngestRun.id), 0))).scalar_one()
+        prev_det = settings_service.get_setting(db, "detection")
+    finally:
+        db.close()
+
+    try:
+        st = app_client.get(f"{API}/ingest/status", headers=admin_headers)
+        assert st.status_code == 200
+        assert st.json()["dataset_available"] is True
+
+        res = app_client.post(
+            f"{API}/ingest/dataset",
+            headers=admin_headers,
+            json={"rebase_time": True, "max_rows": 500},
+        )
+        assert res.status_code == 200, res.text
+        run = res.json()
+        assert run["status"] == "success"
+        assert run["trigger"] == "dataset"
+        assert run["logs_inserted"] == 500
+        assert run["filename"] == "demo_ctu13.binetflow.gz"
+
+        st2 = app_client.get(f"{API}/ingest/status", headers=admin_headers).json()
+        assert st2["dataset_loaded"] is True
+    finally:
+        monkeypatch.delenv("SERVERLESS", raising=False)
+        get_settings.cache_clear()
+        db = new_session()
+        try:
+            db.execute(delete(Alert).where(Alert.id > max_alert))
+            db.execute(delete(Finding).where(Finding.id > max_finding))
+            db.execute(delete(FirewallLog).where(FirewallLog.id > max_log))
+            db.execute(delete(IngestRun).where(IngestRun.id > max_run))
+            settings_service.put_setting(db, "detection", prev_det)
+            db.commit()
+        finally:
+            db.close()

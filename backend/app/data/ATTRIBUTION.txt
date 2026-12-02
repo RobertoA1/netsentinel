@@ -1,0 +1,7 @@
+CTU-13 dataset - Scenario 11 (CTU-Malware-Capture-Botnet-52)
+Fuente: https://mcfp.felk.cvut.cz/publicDatasets/CTU-Malware-Capture-Botnet-52/detailed-bidirectional-flow-labels/capture20110818-2.binetflow
+Los archivos fueron generados en el Stratosphere Laboratory como parte del Malware Capture Facility
+Project en la CTU University (Praga, República Checa). Puede usarlos citando el proyecto y sus autores:
+  Garcia, Sebastian. Malware Capture Facility Project. https://stratosphereips.org
+  Garcia, S., Grill, M., Stiborek, J., Zunino, A. An empirical comparison of botnet detection methods.
+  Computers & Security 45 (2014) 100-123.

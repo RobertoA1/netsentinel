@@ -230,6 +230,7 @@ export const en = {
     flowsHint: 'Top 18 highest-volume flows; line thickness scales with bytes',
     noDataTitle: 'No network data to display yet',
     loadDemo: 'Load demo dataset',
+    demoLoading: 'Loading CTU-13 demo dataset and running detection + AI (this may take a few seconds)…',
     demoLoaded: 'Demo dataset loaded.',
     uploadLogFile: 'Upload a log file',
     step1: 'Load the demo dataset to explore sample telemetry, or upload logs from OPNsense, Suricata, or CTU-13 flows.',

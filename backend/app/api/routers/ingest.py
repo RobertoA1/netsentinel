@@ -59,10 +59,11 @@ def run_ingest(body: IngestRunIn | None = Body(None), db: Session = Depends(get_
 def ingest_dataset(body: DatasetIn | None = Body(None), db: Session = Depends(get_db),
                    _=Depends(require("ingestion:execute")),
                    audit: AuditCtx = Depends(audited("execute", "ingestion", "dataset"))):
-    if not ingest_svc.dataset_files():
-        raise HTTPException(404, f"No hay archivos del dataset (*.binetflow, *.csv) en {get_settings().dataset_dir}")
     body = body or DatasetIn()
-    run = ingest_svc.ingest_dataset(db, body.rebase_time, body.max_rows)
+    allow_bundled = True if body.use_bundled else None
+    if not ingest_svc.effective_dataset_files(allow_bundled):
+        raise HTTPException(404, f"No hay archivos del dataset (*.binetflow, *.csv) en {get_settings().dataset_dir}")
+    run = ingest_svc.ingest_dataset(db, body.rebase_time, body.max_rows, use_bundled=body.use_bundled)
     audit.set(run.id, "Importación del dataset CTU-13",
               {"status": run.status, "logs_inserted": run.logs_inserted, "rebase_time": body.rebase_time})
     return run_out(db, run)
@@ -96,5 +97,5 @@ def status(db: Session = Depends(get_db), _=Depends(require("ingestion:view", ap
     for s in db.execute(select(Source).where(Source.enabled.is_(True))).scalars():
         pending += len(ingest_svc.pending_files(db, s))
     return IngestStatus(last_run=run_out(db, last) if last else None,
-                        dataset_available=bool(ingest_svc.dataset_files()), dataset_loaded=loaded,
+                        dataset_available=bool(ingest_svc.effective_dataset_files()), dataset_loaded=loaded,
                         pending_files=pending)

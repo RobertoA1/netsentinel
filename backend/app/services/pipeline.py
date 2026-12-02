@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import time
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
@@ -167,11 +168,16 @@ def upsert_and_analyze(db: Session, cands: list[Candidate], window_hours: float,
             pass
 
     new_pairs.sort(key=lambda p: -p[0].score)
-    limit = llm_settings.max_findings_per_run
+    from app.core.config import get_settings
+
+    serverless = bool(get_settings().serverless or os.environ.get("VERCEL") == "1")
+    limit = min(llm_settings.max_findings_per_run, 6) if serverless else llm_settings.max_findings_per_run
+    llm_deadline = (time.monotonic() + 25.0) if serverless else None
     for i, (f, c) in enumerate(new_pairs):
         ctx = llm_context(f.finding_type, f.title, f.severity, f.score, f.evidence, f.src_ip, f.dst_ip, f.dst_port,
                           f.proto, c.context, window_hours)
-        used = apply_analysis(f, analyzer, ctx, bool(c.context.get("in_denylist")), llm_settings, i < limit)
+        within_budget = i < limit and (llm_deadline is None or time.monotonic() < llm_deadline)
+        used = apply_analysis(f, analyzer, ctx, bool(c.context.get("in_denylist")), llm_settings, within_budget)
         result.llm_used += int(used)
         result.findings_created += 1
         if f.is_noise:

@@ -230,6 +230,7 @@ export const es = {
     flowsHint: 'Los 18 flujos con más volumen; el grosor es proporcional a los bytes',
     noDataTitle: 'Aún no hay datos de red para mostrar',
     loadDemo: 'Cargar dataset de demostración',
+    demoLoading: 'Cargando dataset CTU-13 y ejecutando detección + IA (puede tardar unos segundos)…',
     demoLoaded: 'Dataset de demostración cargado.',
     uploadLogFile: 'Subir un archivo de logs',
     step1: 'Cargue el dataset de demostración para explorar el panel con datos de ejemplo, o suba un archivo de logs de su firewall (OPNsense), de Suricata o un flujo CTU-13.',

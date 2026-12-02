@@ -6,6 +6,7 @@ import type { Finding, Page } from '../api/types'
 import { useFilters } from '../lib/useFilters'
 import { DataState, EmptyState, PageHead, SkeletonRows } from '../ui/State'
 import { Button } from '../ui/Button'
+import { DemoDatasetButton } from '../ui/DemoDatasetButton'
 import { Check, SelectField, TextField } from '../ui/Fields'
 import { TimeFilter } from '../ui/TimeFilter'
 import { Pagination } from '../ui/Pagination'
@@ -40,7 +41,7 @@ export default function Findings() {
           {active && <Button variant="ghost" onClick={() => F.reset()}><X size={15} /> {t('common.reset')}</Button>}
         </div>
         <DataState q={q} skeleton={<SkeletonRows rows={8} h={22} />} isEmpty={(d) => d.items.length === 0}
-          empty={<EmptyState title={t('findings.emptyTitle')}>{showNoise ? t('findings.emptyNoise') : t('findings.emptyNoNoise')}</EmptyState>}>
+          empty={<EmptyState title={t('findings.emptyTitle')} action={!active ? <DemoDatasetButton /> : undefined}>{showNoise ? t('findings.emptyNoise') : t('findings.emptyNoNoise')}</EmptyState>}>
           {(d) => (
             <>
               <div className="table-wrap">

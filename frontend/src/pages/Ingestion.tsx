@@ -100,10 +100,13 @@ export default function Ingestion() {
                   <dt>{t('ingestion.demoDataset')}</dt><dd>{s.dataset_available ? (s.dataset_loaded ? t('ingestion.availableLoaded') : t('ingestion.available')) : t('ingestion.notOnServer')}</dd>
                 </dl>
                 {can.execute && (
-                  <div className="row">
-                    <Button onClick={() => runIngest.mutate()} loading={runIngest.isPending}><Play size={15} /> {t('ingestion.runIngest')}</Button>
-                    <Button onClick={() => detect.mutate()} loading={detect.isPending}><ScanSearch size={15} /> {t('ingestion.runDetect')}</Button>
-                    {s.dataset_available && <Button onClick={() => dataset.mutate()} loading={dataset.isPending}><Database size={15} /> {s.dataset_loaded ? t('ingestion.reloadDemo') : t('ingestion.loadDemo')}</Button>}
+                  <div className="stack" style={{ gap: 8 }}>
+                    <div className="row">
+                      <Button onClick={() => runIngest.mutate()} loading={runIngest.isPending}><Play size={15} /> {t('ingestion.runIngest')}</Button>
+                      <Button onClick={() => detect.mutate()} loading={detect.isPending}><ScanSearch size={15} /> {t('ingestion.runDetect')}</Button>
+                      {s.dataset_available && <Button variant={s.dataset_loaded ? undefined : 'primary'} onClick={() => dataset.mutate()} loading={dataset.isPending}><Database size={15} /> {s.dataset_loaded ? t('ingestion.reloadDemo') : t('ingestion.loadDemo')}</Button>}
+                    </div>
+                    {dataset.isPending && <p className="small muted" role="status">{t('dashboard.demoLoading')}</p>}
                   </div>
                 )}
               </div>

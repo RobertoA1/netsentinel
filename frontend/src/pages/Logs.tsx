@@ -6,6 +6,7 @@ import type { FirewallLog, Page, Source } from '../api/types'
 import { useFilters } from '../lib/useFilters'
 import { PageHead, DataState, EmptyState, SkeletonRows } from '../ui/State'
 import { Button } from '../ui/Button'
+import { DemoDatasetButton } from '../ui/DemoDatasetButton'
 import { SelectField, TextField } from '../ui/Fields'
 import { TimeFilter } from '../ui/TimeFilter'
 import { Pagination } from '../ui/Pagination'
@@ -45,7 +46,7 @@ export default function Logs() {
           {active && <Button variant="ghost" onClick={() => F.set({ q: null, src_ip: null, dst_ip: null, dst_port: null, proto: null, action: null, log_type: null, direction: null, source_id: null, from: null, to: null })}><X size={15} /> {t('common.clear')}</Button>}
         </div>
         <DataState q={q} skeleton={<SkeletonRows rows={10} h={20} />} isEmpty={(d) => d.items.length === 0}
-          empty={<EmptyState title={t('logs.emptyTitle')}>{active ? t('logs.emptyFiltered') : t('logs.emptyNone')}</EmptyState>}>
+          empty={<EmptyState title={t('logs.emptyTitle')} action={!active ? <DemoDatasetButton /> : undefined}>{active ? t('logs.emptyFiltered') : t('logs.emptyNone')}</EmptyState>}>
           {(d) => (
             <>
               <div className="table-wrap">

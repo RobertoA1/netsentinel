@@ -109,9 +109,12 @@ function NoData({ canExec, canView }: { canExec: boolean; canView: boolean }) {
     <section className="panel">
       <EmptyState title={t('dashboard.noDataTitle')} icon={<Database size={30} aria-hidden />}
         action={
-          <div className="row" style={{ justifyContent: 'center' }}>
-            {canExec && st.data?.dataset_available && <Button variant="primary" loading={demo.isPending} onClick={() => demo.mutate()}>{t('dashboard.loadDemo')}</Button>}
-            {canView && <Link className="btn" to="/ingestion"><Upload size={16} /> {t('dashboard.uploadLogFile')}</Link>}
+          <div className="stack" style={{ alignItems: 'center', gap: 8 }}>
+            <div className="row" style={{ justifyContent: 'center' }}>
+              {canExec && st.data?.dataset_available && <Button variant="primary" loading={demo.isPending} onClick={() => demo.mutate()}><Database size={16} aria-hidden /> {t('dashboard.loadDemo')}</Button>}
+              {canView && <Link className="btn" to="/ingestion"><Upload size={16} /> {t('dashboard.uploadLogFile')}</Link>}
+            </div>
+            {demo.isPending && <p className="small muted" role="status">{t('dashboard.demoLoading')}</p>}
           </div>
         }>
         <ol className="state-steps">

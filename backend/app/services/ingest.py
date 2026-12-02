@@ -1,6 +1,7 @@
 """Ingesta: parseo, normalización y carga por lotes en firewall_logs."""
 from __future__ import annotations
 
+import gzip
 import io
 import json
 import logging
@@ -21,8 +22,24 @@ from app.services.parsers.ctu13 import quick_start_time
 
 log = logging.getLogger("netsentinel.ingest")
 BATCH = 5000
-DATASET_EXTS = (".binetflow", ".csv")
+POOLED_CHUNK = 1000
+DATASET_EXTS = (".binetflow", ".csv", ".gz")
 CTU_NETWORK = "147.32.0.0/16"  # red universitaria de la captura CTU-13
+BUNDLED_DEMO_DATASET = Path(__file__).resolve().parent.parent / "data" / "demo_ctu13.binetflow.gz"
+
+
+def is_serverless() -> bool:
+    return bool(get_settings().serverless or os.environ.get("VERCEL") == "1")
+
+
+def _use_pg_copy(db: Session) -> bool:
+    if db.get_bind().dialect.name != "postgresql":
+        return False
+    # PgBouncer en modo transaction pooling (Neon -pooler) no soporta COPY FROM STDIN con psycopg3.
+    url = get_settings().database_url
+    if is_serverless() or "-pooler" in url:
+        return False
+    return True
 
 COLS = ["ts", "source_id", "log_type", "action", "proto", "src_ip", "src_port", "dst_ip", "dst_port", "direction",
         "bytes_out", "bytes_in", "packets", "duration", "signature", "signature_id", "category", "ids_severity",
@@ -36,17 +53,29 @@ def _copy_value(col: str, v):
     return v.replace("\x00", "") if isinstance(v, str) else v
 
 
+def _scrub_row(r: dict) -> dict:
+    out = {}
+    for c in COLS:
+        v = r.get(c)
+        if isinstance(v, str):
+            v = v.replace("\x00", "")
+        out[c] = v
+    return out
+
+
 def bulk_insert(db: Session, rows: list[dict]) -> int:
     if not rows:
         return 0
-    if db.get_bind().dialect.name == "postgresql":
+    if _use_pg_copy(db):
         raw = db.connection().connection.driver_connection
         with raw.cursor() as cur:
             with cur.copy(f"COPY firewall_logs ({', '.join(COLS)}) FROM STDIN") as cp:
                 for r in rows:
                     cp.write_row([_copy_value(c, r.get(c)) for c in COLS])
     else:
-        db.execute(insert(FirewallLog), rows)
+        for i in range(0, len(rows), POOLED_CHUNK):
+            chunk = [_scrub_row(r) for r in rows[i : i + POOLED_CHUNK]]
+            db.execute(insert(FirewallLog), chunk)
     return len(rows)
 
 
@@ -202,9 +231,20 @@ def dataset_files() -> list[Path]:
     return sorted(p for p in d.iterdir() if p.is_file() and p.suffix.lower() in DATASET_EXTS)
 
 
+def effective_dataset_files(allow_bundled: bool | None = None) -> list[Path]:
+    files = dataset_files()
+    if files:
+        return files
+    use_bundled = allow_bundled if allow_bundled is not None else is_serverless()
+    if use_bundled and BUNDLED_DEMO_DATASET.is_file():
+        return [BUNDLED_DEMO_DATASET]
+    return []
+
+
 def _iter_lines(files: list[Path]) -> Iterator[str]:
     for f in files:
-        with f.open("r", encoding="utf-8", errors="replace", newline="") as fh:
+        opener = gzip.open if f.suffix.lower() == ".gz" else open
+        with opener(f, "rt", encoding="utf-8", errors="replace", newline="") as fh:
             for line in fh:
                 yield line
 
@@ -218,9 +258,10 @@ def dataset_source(db: Session) -> Source:
     return s
 
 
-def ingest_dataset(db: Session, rebase_time: bool = True, max_rows: int | None = None) -> IngestRun:
-    files = dataset_files()
-    max_rows = max_rows or 500_000
+def ingest_dataset(db: Session, rebase_time: bool = True, max_rows: int | None = None,
+                   use_bundled: bool = False) -> IngestRun:
+    files = effective_dataset_files(True if use_bundled else None)
+    max_rows = max_rows or (25_000 if is_serverless() else 500_000)
     source = dataset_source(db)
     run = new_run(db, "dataset", source, ", ".join(f.name for f in files)[:500])
     try:

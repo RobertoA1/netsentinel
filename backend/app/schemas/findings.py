@@ -183,6 +183,7 @@ class IngestRunIn(BaseModel):
 class DatasetIn(BaseModel):
     rebase_time: bool = True
     max_rows: int | None = Field(None, ge=1, le=20_000_000)
+    use_bundled: bool = False
 
 
 class DetectIn(BaseModel):
