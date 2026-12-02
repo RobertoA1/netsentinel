@@ -25,7 +25,7 @@ BATCH = 5000
 POOLED_CHUNK = 1000
 DATASET_EXTS = (".binetflow", ".csv", ".gz")
 CTU_NETWORK = "147.32.0.0/16"  # red universitaria de la captura CTU-13
-BUNDLED_DEMO_DATASET = Path(__file__).resolve().parent.parent / "data" / "demo_ctu13.binetflow.gz"
+BUNDLED_DEMO_DATASET = Path(__file__).resolve().parent.parent / "demo_assets" / "demo_ctu13.binetflow.gz"
 
 
 def is_serverless() -> bool:
