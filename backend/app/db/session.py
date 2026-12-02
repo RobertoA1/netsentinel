@@ -22,7 +22,8 @@ def get_engine() -> Engine:
             kwargs["poolclass"] = StaticPool
         return create_engine(url, **kwargs)
     if cfg.serverless or os.environ.get("VERCEL") == "1":
-        return create_engine(url, poolclass=NullPool, pool_pre_ping=True)
+        connect_args = {"prepare_threshold": None} if "+psycopg" in url else {}
+        return create_engine(url, poolclass=NullPool, pool_pre_ping=True, connect_args=connect_args)
     return create_engine(url, pool_pre_ping=True, pool_size=10, max_overflow=10)
 
 
